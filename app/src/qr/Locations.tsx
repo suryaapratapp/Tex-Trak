@@ -5,7 +5,9 @@ import { ask } from '../components/Confirm'
 import { hasFeature } from '../sim/registry'
 import { useStore } from '../store'
 import { btnGhost, btnPrimary, Notice, ScanField, Section, useFlash } from './ui'
-import { fmtDateTime, inBay, normalise, REASONS, sortFloors, useQr, type Loc } from './store'
+import { fmtDateTime, inBay, normalise, notRegistered, REASONS, sortFloors, useQr, type Loc } from './store'
+import { feedback } from '../lib/offline'
+import { usePhone } from '../lib/usePhone'
 import { bayState, WardPlan } from './WardPlan'
 import { BaySheet } from './BaySheet'
 import { LayoutSheet, type LayoutForm } from './LayoutForms'
@@ -18,7 +20,7 @@ const download = (name: string, text: string) => { const a = document.createElem
 
 export default function Locations() {
   const st = useQr(); const { hospitals, locs, products, history, org } = st
-  const role = useStore((s) => s.role); const manage = hasFeature(role, 'qrlocations'); const canHang = hasFeature(role, 'qrinstall'); const canTakeDown = hasFeature(role, 'qrtakedown')
+  const phone = usePhone(); const role = useStore((s) => s.role); const manage = hasFeature(role, 'qrlocations'); const canHang = hasFeature(role, 'qrinstall'); const canTakeDown = hasFeature(role, 'qrtakedown')
   const [hid, setHid] = useState(() => rememberedHospital(org)); const [floorPick, setFloor] = useState(''); const [editing, setEditing] = useState(false)
   const [open, setOpen] = useState<string | null>(null); const [form, setForm] = useState<LayoutForm | null>(null); const [holding, setHolding] = useState<string | null>(null); const [highlight, setHighlight] = useState<string | null>(null)
   const { flash, ok, err, clear } = useFlash(); const file = useRef<HTMLInputElement>(null); const plan = useRef<HTMLDivElement>(null)
@@ -29,16 +31,18 @@ export default function Locations() {
   const floors = sortFloors([...new Set(mine.map((l) => l.floor))]); const floor = floors.includes(floorPick) ? floorPick : floors[0] ?? ''
   const pickHospital = (id: string) => { setHid(id); setFloor(''); rememberHospital(org, id) }
   const states = mine.map((l) => bayState(inBay(products, l))); const count = (s: string) => states.filter((x) => x === s).length
+  const totals = (
+    <div className="grid grid-cols-4 gap-1.5 sm:gap-3">{([['Filled', `${mine.length - count('empty')}/${mine.length}`, 'text-stone-900'], ['Empty', String(count('empty')), 'text-stone-900'], ['Soon', String(count('soon')), 'text-amber-600'], ['Overdue', String(count('overdue')), count('overdue') ? 'text-rose-600' : 'text-stone-900']] as const).map(([l, v, c]) => <div key={l} className="card px-1 py-2 text-center sm:py-4"><div className={`text-[19px] font-extrabold leading-none sm:text-[26px] ${c}`}>{v}</div><div className="mt-1 text-[11.5px] font-bold text-stone-600 sm:text-[13px]">{l}</div></div>)}</div>)
   const openLoc = locs.find((l) => l.id === open)
 
   /** Start from the label in your hand: find where a hanging curtain is, or pick up a stock curtain to place on the chart. */
-  const find = (raw: string) => {
-    const code = normalise(raw); const p = useQr.getState().products[code]; setHolding(null); setHighlight(null)
-    if (!p) return err(`${code} is not registered. Register the label first.`)
+  const find = async (raw: string) => {
+    const code = normalise(raw); const p = await useQr.getState().find(code); setHolding(null); setHighlight(null)
+    if (!p) return err(notRegistered(code))
     if (p.status === 'in_use') {
       const l = locs.find((x) => x.hospitalId === p.place?.hospitalId && x.floor === (p.place?.floor ?? '') && x.ward === p.place?.ward && x.bay === p.place?.bay)
       if (!l) return err(`${code} is recorded as hanging somewhere that is no longer on the chart. Take it down from the Take down page.`)
-      pickHospital(l.hospitalId); setFloor(l.floor); setHighlight(l.id); setOpen(l.id); return clear()
+      pickHospital(l.hospitalId); setFloor(l.floor); setHighlight(l.id); setOpen(l.id); feedback(true, `${code} found`); return clear()
     }
     if (p.status !== 'registered') return err(p.status === 'removed' ? `${code} was taken down. Register it again once it is back in stock.` : `${code} has been retired.`)
     if (!canHang) return err('Your account cannot hang curtains.')
@@ -61,26 +65,27 @@ export default function Locations() {
         <button onClick={exportCsv} disabled={!locs.length} className={`${btnGhost} flex items-center justify-center gap-2 disabled:opacity-40`}><Download size={16} /> Export CSV</button></div></details>)
 
   return (
-    <Page title="Locations" sub="Hang and take down curtains, ward by ward" right={manage && hospitals.length > 0 ? <button onClick={() => { setEditing(!editing); setHolding(null) }} aria-pressed={editing} className={`${editing ? btnPrimary : btnGhost} flex items-center gap-2`}>{editing ? <X size={16} /> : <LayoutGrid size={16} />}{editing ? 'Finish set-up' : 'Set up wards'}</button> : undefined}>
-      <div className="space-y-5">
+    <Page title="Locations" sub="Hang and take down curtains, ward by ward">
+      <div className="space-y-2 sm:space-y-5">
         {flash && <Notice kind={flash.kind} onClose={clear}>{flash.text}</Notice>}
         {!hospital ? (
           <Section><div className="mx-auto max-w-md py-8 text-center"><Building2 className="mx-auto text-stone-300" size={40} /><h2 className="mt-3 text-[19px] font-extrabold text-stone-900">No hospitals yet</h2>
             <p className="mt-2 text-[14.5px] text-stone-500">{manage ? 'Add a hospital, then its wards and bays. You can then hang curtains by scanning them.' : 'Your administrator sets up hospitals, wards and bays.'}</p>
             {manage && <button onClick={() => setForm({ kind: 'hospital' })} className={`${btnPrimary} mt-5 inline-flex items-center gap-2`}><Plus size={18} />Add your first hospital</button>}</div></Section>
         ) : <>
-          <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Hospital">{hospitals.map((h) => <button key={h.id} role="tab" aria-selected={h.id === hospital.id} onClick={() => pickHospital(h.id)} className={`min-h-[48px] shrink-0 rounded-2xl px-4 text-[15px] font-bold ${h.id === hospital.id ? 'bg-stone-900 text-white' : 'border border-stone-200 bg-white text-stone-700'}`}>{h.name}</button>)}
-            {editing && <button onClick={() => setForm({ kind: 'hospital' })} className="flex min-h-[48px] shrink-0 items-center gap-1.5 rounded-2xl border-2 border-dashed border-cyan-400 px-4 text-[15px] font-bold text-cyan-800"><Plus size={16} />Hospital</button>}</div>
+          <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Hospital">{hospitals.map((h) => <button key={h.id} role="tab" aria-selected={h.id === hospital.id} onClick={() => pickHospital(h.id)} className={`min-h-[48px] shrink-0 rounded-2xl px-4 text-[15px] font-bold ${h.id === hospital.id ? 'bg-stone-900 text-white' : 'border border-stone-200 bg-white text-stone-700'}`}>{h.name}</button>)}
+            {editing && <button onClick={() => setForm({ kind: 'hospital' })} className="flex min-h-[48px] shrink-0 items-center gap-1.5 rounded-2xl border-2 border-dashed border-cyan-400 px-4 text-[15px] font-bold text-cyan-800"><Plus size={16} />Hospital</button>}
+            {manage && <button onClick={() => { setEditing(!editing); setHolding(null) }} aria-pressed={editing} className={`${editing ? btnPrimary : btnGhost} ml-auto flex min-h-[48px] shrink-0 items-center gap-2 !px-4`}>{editing ? <X size={16} /> : <LayoutGrid size={16} />}{editing ? 'Finish set-up' : 'Set up'}</button>}</div>
           {editing && <div className="flex flex-wrap gap-2 text-[14px] font-bold"><button onClick={() => setForm({ kind: 'hospital', hospital })} className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-stone-100 px-3.5 text-stone-700"><Pencil size={14} />Rename {hospital.name}</button><button onClick={() => void remove(hospital.name, 'qr_remove_hospital', { p_id: hospital.id })} className="flex min-h-[44px] items-center gap-1.5 rounded-xl px-3.5 text-rose-600"><Trash2 size={14} />Remove hospital</button></div>}
 
-          {!editing && (canHang || canTakeDown) && <Section><ScanField instant action="Find" label="Scan any curtain: see where it hangs, or place a new one" onScan={find} disabled={!!open || !!form} />
+          {!editing && (canHang || canTakeDown) && <Section><ScanField compact instant action="Find" label="Find or place a curtain" onScan={(c) => void find(c)} disabled={!!open || !!form} known={() => Object.keys(useQr.getState().products)} />
             {holding && <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-cyan-500 bg-cyan-50 px-4 py-3"><span className="text-[15.5px] font-bold text-cyan-950"><span className="mono">{holding}</span> is ready. Tap its bay below.</span><button onClick={() => { setHolding(null); clear() }} className="text-[14px] font-bold text-cyan-800 underline underline-offset-4">Cancel</button></div>}</Section>}
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{([['Bays with a curtain', `${mine.length - count('empty')} of ${mine.length}`, 'text-stone-900'], ['Empty bays', String(count('empty')), 'text-stone-900'], ['Change soon', String(count('soon')), 'text-amber-600'], ['Overdue', String(count('overdue')), count('overdue') ? 'text-rose-600' : 'text-stone-900']] as const).map(([l, v, c]) => <div key={l} className="card p-4"><div className={`text-[26px] font-extrabold leading-none ${c}`}>{v}</div><div className="mt-1.5 text-[13px] font-bold text-stone-600">{l}</div></div>)}</div>
+          {!phone && totals}
 
           <div ref={plan} className="grid scroll-mt-3 items-start gap-5 2xl:grid-cols-[1fr_320px]">
-            <div className="card min-w-0 p-3">
-              {floors.length > 0 && <div className="mb-3 flex gap-1.5 overflow-x-auto" role="tablist" aria-label="Floor">{floors.map((f) => { const bad = mine.filter((l) => l.floor === f && bayState(inBay(products, l)) === 'overdue').length; return <button key={f} role="tab" aria-selected={f === floor} onClick={() => setFloor(f)} className={`flex min-h-[44px] shrink-0 items-center gap-2 rounded-full px-4 text-[14px] font-bold ${f === floor ? 'bg-cyan-600 text-white' : 'bg-stone-100 text-stone-700'}`}>{f}{bad > 0 && <span className="rounded-full bg-rose-600 px-1.5 text-[11.5px] text-white" aria-label={`${bad} overdue`}>{bad}</span>}</button> })}</div>}
+            <div className="card min-w-0 p-2 sm:p-3">
+              {floors.length > 0 && <div className="mb-2 flex sm:mb-3 gap-1.5 overflow-x-auto" role="tablist" aria-label="Floor">{floors.map((f) => { const bad = mine.filter((l) => l.floor === f && bayState(inBay(products, l)) === 'overdue').length; return <button key={f} role="tab" aria-selected={f === floor} onClick={() => setFloor(f)} className={`flex min-h-[44px] shrink-0 items-center gap-2 rounded-full px-4 text-[14px] font-bold ${f === floor ? 'bg-cyan-600 text-white' : 'bg-stone-100 text-stone-700'}`}>{f}{bad > 0 && <span className="rounded-full bg-rose-600 px-1.5 text-[11.5px] text-white" aria-label={`${bad} overdue`}>{bad}</span>}</button> })}</div>}
               {floors.length === 0 && !editing ? <div className="px-4 py-10 text-center"><p className="text-[14.5px] text-stone-500">{hospital.name} has no wards yet.</p>{manage && <button onClick={() => { setEditing(true); setForm({ kind: 'ward', hospitalId: hospital.id, floor: '' }) }} className={`${btnPrimary} mt-4 inline-flex items-center gap-2`}><Plus size={17} />Add the first ward</button>}</div>
                 : <WardPlan locs={mine.filter((l) => l.floor === floor)} products={products} highlight={highlight} holding={holding} onBay={(l: Loc) => { if (!editing) { setOpen(l.id); clear() } }}
                   edit={editing ? { addWard: () => setForm({ kind: 'ward', hospitalId: hospital.id, floor }), addBays: (w) => setForm({ kind: 'ward', hospitalId: hospital.id, floor, ward: w }), rename: (w) => setForm({ kind: 'rename', hospitalId: hospital.id, floor, ward: w }), removeWard: (w) => void remove(`${w} and all its bays`, 'qr_remove_bays', { p_hospital: hospital.id, p_floor: floor, p_ward: w, p_bay: null }), removeBay: (l) => void remove(`bay ${l.bay} from ${l.ward}`, 'qr_remove_bays', { p_hospital: l.hospitalId, p_floor: l.floor, p_ward: l.ward, p_bay: l.bay }) } : undefined} />}
@@ -88,6 +93,7 @@ export default function Locations() {
             <div className="card overflow-hidden"><div className="border-b border-stone-100 px-5 py-3.5 text-[16px] font-extrabold text-stone-900">Latest at {hospital.name}</div>
               <ul className="divide-y divide-stone-100">{recent.length === 0 && <li className="p-5 text-[14px] text-stone-400">Nothing hung or taken down here yet.</li>}{recent.map((h) => <li key={h.id} className="px-5 py-3 text-[14px]"><div><b className="mono">{h.code}</b> {h.type === 'installed' ? 'hung' : h.type === 'removed' ? `taken down${h.reason ? ` (${REASONS.find((r) => r.value === h.reason)?.label.toLowerCase()})` : ''}` : h.type}</div><div className="text-[12.5px] text-stone-500">{h.where ? `${h.where} · ` : ''}{fmtDateTime(h.ts)} · {h.by}</div></li>)}</ul></div>
           </div>
+          {phone && totals}
         </>}
         {importBox}
       </div>

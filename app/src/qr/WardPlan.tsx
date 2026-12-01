@@ -11,28 +11,28 @@ export const BAY_STYLE: Record<BayState, { label: string; tile: string; dot: str
 }
 
 export interface WardEdit { addBays: (ward: string) => void; rename: (ward: string) => void; removeWard: (ward: string) => void; removeBay: (l: Loc) => void; addWard: () => void }
-interface Props { locs: Loc[]; products: Record<string, Product>; highlight?: string | null; holding?: string | null; onBay: (l: Loc) => void; edit?: WardEdit }
+interface Props { /** one ward on its own, without the corridor or legend */ single?: boolean; locs: Loc[]; products: Record<string, Product>; highlight?: string | null; holding?: string | null; onBay: (l: Loc) => void; edit?: WardEdit }
 
 /** One floor drawn as a plan: wards are rooms along a main corridor, and every bay is a button inside its ward. */
-export function WardPlan({ locs, products, highlight, holding, onBay, edit }: Props) {
+export function WardPlan({ locs, products, highlight, holding, onBay, edit, single = false }: Props) {
   const wards = sortNames([...new Set(locs.map((l) => l.ward))]); const half = Math.ceil(wards.length / 2)
   const room = (ward: string, doorBelow: boolean) => {
     const bays = sortNames(locs.filter((l) => l.ward === ward).map((l) => l.bay)).map((b) => locs.find((l) => l.ward === ward && l.bay === b)!)
     const filled = bays.filter((l) => inBay(products, l)).length
     return (
-      <section key={ward} aria-label={ward} className="relative flex min-w-0 flex-col rounded-[4px] border-[3px] border-stone-900 bg-white p-3">
+      <section key={ward} aria-label={ward} className="relative flex min-w-0 flex-col rounded-[4px] border-[3px] border-stone-900 bg-white p-2 sm:p-3">
         {/* the door onto the corridor */}
         <i aria-hidden className={`absolute left-1/2 h-[5px] w-10 -translate-x-1/2 bg-[#fafaf9] ${doorBelow ? '-bottom-[4px]' : '-top-[4px]'}`} />
         <header className="flex items-start justify-between gap-2"><h3 className="min-w-0 break-words text-[15px] font-extrabold leading-tight text-stone-900">{ward}</h3>
           <span className="shrink-0 text-[13px] font-extrabold tabular-nums text-stone-900" title={`${filled} of ${bays.length} bays have a curtain`}>{filled}/{bays.length}</span></header>
-        <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(76px,1fr))] gap-2">{bays.map((l) => {
+        <div className="mt-2 grid grid-cols-4 sm:mt-3 gap-1.5 sm:grid-cols-[repeat(auto-fill,minmax(76px,1fr))] sm:gap-2">{bays.map((l) => {
           const p = inBay(products, l); const s = bayState(p); const target = !!holding && !p; const on = highlight === l.id
           return (
             <div key={l.id} className="relative">
               <button type="button" onClick={() => onBay(l)} aria-label={`${ward}, bay ${l.bay}: ${p ? `${p.code}, ${BAY_STYLE[s].label}` : 'empty'}`}
-                className={`flex min-h-[58px] w-full flex-col items-center justify-center rounded-xl border-2 px-1 py-1.5 transition active:scale-95 ${BAY_STYLE[s].tile} ${target ? '!border-solid !border-cyan-600 !bg-cyan-50 !text-cyan-900' : ''} ${on ? 'ring-4 ring-cyan-500' : ''}`}>
+                className={`flex min-h-[48px] w-full min-w-0 flex-col leading-tight sm:min-h-[58px] items-center justify-center rounded-xl border-2 px-1 py-1.5 transition active:scale-95 ${BAY_STYLE[s].tile} ${target ? '!border-solid !border-cyan-600 !bg-cyan-50 !text-cyan-900' : ''} ${on ? 'ring-4 ring-cyan-500' : ''}`}>
                 <span className="max-w-full break-words text-[14.5px] font-extrabold leading-tight">{l.bay}</span>
-                <span className="mono mt-0.5 max-w-full truncate text-[10.5px] font-bold opacity-80">{p ? p.code.split('-').pop() : target ? 'hang here' : 'empty'}</span>
+                <span className="mono mt-0.5 max-w-full truncate text-[10.5px] font-bold opacity-80">{p ? p.code.split('-').pop() : target ? 'tap' : 'empty'}</span>
               </button>
               {edit && !p && <button type="button" onClick={() => edit.removeBay(l)} aria-label={`Remove bay ${l.bay} from ${ward}`} className="absolute -right-1.5 -top-1.5 grid h-7 w-7 place-items-center rounded-full border border-rose-200 bg-white text-rose-600 shadow"><X size={14} /></button>}
             </div>)
@@ -43,6 +43,7 @@ export function WardPlan({ locs, products, highlight, holding, onBay, edit }: Pr
           <button type="button" onClick={() => edit.removeWard(ward)} className="flex min-h-[40px] items-center gap-1 rounded-lg px-3 text-rose-600"><Trash2 size={13} />Remove</button></div>}
       </section>)
   }
+  if (single && !edit) return <div className="[&_section_i]:hidden">{wards.map((w) => room(w, true))}</div>
   const rowCls = 'grid items-stretch gap-3 sm:grid-cols-2 xl:grid-cols-[repeat(auto-fit,minmax(200px,1fr))]'
   return (
     <div className="rounded-xl bg-[#fafaf9] bg-[linear-gradient(#ececea_1px,transparent_1px),linear-gradient(90deg,#ececea_1px,transparent_1px)] bg-[size:20px_20px] p-2.5 sm:p-4">

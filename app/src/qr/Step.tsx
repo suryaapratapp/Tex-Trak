@@ -10,6 +10,6 @@ export function Step({ n, title, state, summary, onChange, children }: { n: numb
         <div className="min-w-0 flex-1"><h2 className="text-[17px] font-extrabold leading-tight text-stone-900">{title}</h2>{state === 'done' && summary && <div className="mt-0.5 break-words text-[14.5px] text-stone-600">{summary}</div>}</div>
         {state === 'done' && onChange && <button type="button" onClick={onChange} className="min-h-[44px] shrink-0 px-2 text-[14.5px] font-bold text-cyan-700 underline underline-offset-4">Change</button>}
       </div>
-      {state === 'now' && <div className="mt-4">{children}</div>}
+      {state === 'now' && <div className="mt-2.5 sm:mt-4">{children}</div>}
     </section>)
 }

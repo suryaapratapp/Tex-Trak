@@ -4,7 +4,9 @@ import { ArrangeShipment } from '../components/ArrangeShipment'
 import { go, useStore } from '../store'
 import { hasFeature } from '../sim/registry'
 import { btnGhost, btnPrimary, DaysChip, EMPTY, Field, inputCls, LocationPicker, Notice, ScanField, toPlace, useFlash, type Pick } from './ui'
-import { normalise, placeText, REASONS, useQr, type Place, type Reason } from './store'
+import { normalise, notRegistered, placeText, REASONS, useQr, type Place, type Reason } from './store'
+import { feedback } from '../lib/offline'
+import { useWedge } from '../lib/scanInput'
 import { Step } from './Step'
 import { ScanLog } from './ScanLog'
 
@@ -13,25 +15,26 @@ interface Down { code: string; place?: Place }
 /** Take a curtain down: scan it, say why, then scan its replacement if there is one. */
 export default function Takedown() {
   const st = useQr(); const role = useStore((s) => s.role); const { flash, ok, err, clear } = useFlash()
-  const [code, setCode] = useState(''); const [reason, setReason] = useState<Reason>('expired'); const [note, setNote] = useState('')
+  const [code, setCode] = useState(''); const [reason, setReason] = useState<Reason>('expired'); const [note, setNote] = useState(''); const [showNote, setShowNote] = useState(false)
   const [waiting, setWaiting] = useState<Down[]>([]) // taken down, replacement still to be scanned
   const [loc, setLoc] = useState<Pick>(EMPTY); const [sel, setSel] = useState<Set<string>>(new Set())
   const p = code ? st.products[code] : undefined; const picked = p?.status === 'in_use'; const next = waiting[0]
   const canHang = hasFeature(role, 'qrinstall'); const place = toPlace(loc)
   const here = Object.values(st.products).filter((x) => x.status === 'in_use' && x.place && place && x.place.hospitalId === place.hospitalId && (!place.floor || x.place.floor === place.floor) && (!place.ward || x.place.ward === place.ward) && (!place.bay || x.place.bay === place.bay))
 
-  const take = (raw: string) => {
+  const take = async (raw: string) => {
     const c = normalise(raw); if (!c) return
-    const found = useQr.getState().products[c]
-    if (!found) return err(`${c} is not on the system. Check the code.`)
-    if (found.status !== 'in_use') return err(`${c} is not hanging anywhere right now.`)
-    setCode(c); clear()
+    const found = await useQr.getState().find(c)
+    if (!found) { setCode(''); return err(notRegistered(c)) }
+    if (found.status !== 'in_use') { setCode(''); return err(`${c} is not hanging anywhere right now.`) }
+    setCode(c); clear(); feedback(true, `${c} found`)
   }
+  useWedge((c) => void take(c), picked && !next)
   const down = async (c: string) => {
     const r = await useQr.getState().takeDown(c, reason, note.trim() || undefined); if (!r.ok) { err(r.message); return false }
     if (canHang && r.place?.bay) setWaiting((w) => [...w, { code: normalise(c), place: r.place }]); return true
   }
-  const confirm = async () => { const c = code; if (await down(c)) { ok(`${c} taken down`); setCode(''); setNote('') } }
+  const confirm = async () => { const c = code; if (await down(c)) { ok(`${c} taken down`); setCode(''); setNote(''); setShowNote(false) } }
   const replace = async (raw: string) => {
     if (!next?.place) return
     const c = normalise(raw); const r = await useQr.getState().install(c, next.place, { replaces: next.code }); if (!r.ok) return err(r.message)
@@ -48,20 +51,20 @@ export default function Takedown() {
         {flash && <Notice kind={flash.kind} onClose={clear}>{flash.text}</Notice>}
         {next ? (
           <Step n={3} title="Scan the replacement" state="now">
-            <p className="mb-3 rounded-2xl bg-amber-50 px-4 py-3 text-[15px] text-amber-950"><b className="mono">{next.code}</b> is down. The new curtain goes in <b>{placeText(st, next.place)}</b>.{waiting.length > 1 ? ` ${waiting.length - 1} more waiting after this one.` : ''}</p>
-            <ScanField instant action="Hang" placeholder="Or type the code" label="Scan the new curtain" onScan={(c) => void replace(c)} />
-            <button type="button" onClick={() => { setWaiting((w) => w.slice(1)); clear() }} className={`${btnGhost} mt-3 w-full`}>No replacement: leave the bay empty</button>
+            <p className="mb-2.5 rounded-2xl bg-amber-50 px-3.5 py-2 text-[14.5px] leading-snug text-amber-950"><b className="mono">{next.code}</b> is down. New one goes in <b>{[next.place?.ward, next.place?.bay].filter(Boolean).join(' · ')}</b>.{waiting.length > 1 ? ` ${waiting.length - 1} more after this.` : ''}</p>
+            <ScanField compact instant action="Hang" label="Scan the new curtain" onScan={(c) => void replace(c)} known={() => Object.values(useQr.getState().products).filter((x) => x.status === 'registered').map((x) => x.code)} />
+            <button type="button" onClick={() => { setWaiting((w) => w.slice(1)); clear() }} className={`${btnGhost} mt-2.5 min-h-[48px] w-full !py-2`}>No replacement</button>
           </Step>
         ) : <>
-          <Step n={1} title="Scan the curtain coming down" state={picked ? 'done' : 'now'} summary={<><b className="mono">{code}</b> · {placeText(st, p?.place)}</>} onChange={() => { setCode(''); clear() }}>
-            <ScanField instant action="Next" placeholder="Or type the code" label="Scan the label on the curtain" onScan={take} />
+          <Step n={1} title={picked ? code : 'Scan the curtain coming down'} state={picked ? 'done' : 'now'} summary={placeText(st, p?.place)} onChange={() => { setCode(''); clear() }}>
+            <ScanField instant action="Next" label="Scan the label on the curtain" onScan={(c) => void take(c)} known={() => Object.keys(useQr.getState().products)} />
             {hasFeature(role, 'qrlocations') && <p className="mt-3 text-[14px] text-stone-500">Can&rsquo;t read the label? <button onClick={() => go('qrlocations')} className="font-bold text-cyan-700 underline underline-offset-4">Find its bay on the ward chart</button></p>}
           </Step>
           <Step n={2} title="Why is it coming down?" state={picked ? 'now' : 'later'}>
-            {p && <div className="mb-3"><DaysChip p={p} /></div>}
             {reasons}
-            <div className="mt-3"><Field label="Note (optional)"><input value={note} onChange={(e) => setNote(e.target.value)} className={inputCls} /></Field></div>
-            <button type="button" onClick={() => void confirm()} className="mt-4 min-h-[56px] w-full rounded-2xl bg-stone-900 text-[17px] font-bold text-white">Take down {code}</button>
+            <button type="button" onClick={() => void confirm()} className="mt-3 min-h-[56px] w-full rounded-2xl bg-stone-900 px-3 text-[17px] font-bold text-white">Take down {code}</button>
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">{p ? <DaysChip p={p} /> : <span />}{!showNote && <button type="button" onClick={() => setShowNote(true)} className="min-h-[44px] text-[14.5px] font-bold text-cyan-700 underline underline-offset-4">+ Add a note first</button>}</div>
+            {showNote && <div className="mt-2"><Field label="Note (optional)"><input autoFocus value={note} onChange={(e) => setNote(e.target.value)} className={inputCls} /></Field></div>}
           </Step></>}
 
         {!next && !picked && <details className="card p-5"><summary className="cursor-pointer text-[15.5px] font-bold text-stone-800">Take down several from one ward</summary>

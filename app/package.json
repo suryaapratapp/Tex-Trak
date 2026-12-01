@@ -9,6 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "sync-docs": "cp ../docs/TRAINING.md src/content/TRAINING.md",
+    "capacitor:copy:after": "node -e \"require('fs').rmSync('android/app/src/main/assets/public/downloads',{recursive:true,force:true})\"",
     "prebuild": "npm run sync-docs"
   },
   "dependencies": {

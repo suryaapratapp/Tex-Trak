@@ -23,19 +23,33 @@ export function initNetwork() {
 /** A request failed because there is no connection (as opposed to the server saying no). */
 export const isNetworkError = (e: { message?: string; code?: string; status?: number } | null | undefined) => !!e && !e.code && (e.status === 0 || e.status === undefined) && /fetch|network|failed to|load failed|timeout|offline|abort/i.test(e.message ?? '')
 
-/** A short high beep means the scan worked. A longer, lower, harsher two-note buzz (falling) means something is wrong, so it can never be mistaken for a success. */
+/** Success: a bright, short, rising two-note chime. Error: a long, low, rough double buzz that falls.
+ *  They differ in pitch, direction, length and tone, so neither can be mistaken for the other even in a noisy ward. */
 let ctx: AudioContext | null = null
-export function feedback(ok: boolean) {
-  try { navigator.vibrate?.(ok ? 40 : [160, 70, 160, 70, 160]) } catch { /* not supported */ }
+function audio() {
+  ctx ??= new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)()
+  if (ctx.state !== 'running') void ctx.resume?.()
+  return ctx
+}
+// Phones only allow sound after the person has touched the screen or a key, so switch it on at the first of either.
+if (typeof window !== 'undefined') {
+  const wake = () => { try { audio() } catch { /* no audio on this device */ } }
+  for (const type of ['pointerdown', 'keydown', 'touchend']) window.addEventListener(type, wake, { capture: true, passive: true })
+}
+export const SCAN_RESULT = 'textrak:scan-result'
+export interface ScanResult { ok: boolean; text?: string }
+export function feedback(ok: boolean, text?: string) {
+  try { window.dispatchEvent(new CustomEvent<ScanResult>(SCAN_RESULT, { detail: { ok, text } })) } catch { /* not in a browser */ }
+  try { navigator.vibrate?.(ok ? 60 : [220, 90, 220, 90, 220]) } catch { /* not supported */ }
   try {
-    ctx ??= new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)()
-    void ctx.resume?.()
-    const t0 = ctx.currentTime
-    const tone = (type: OscillatorType, f: number, at: number, len: number, vol: number) => {
-      const o = ctx!.createOscillator(); const g = ctx!.createGain(); o.type = type; o.frequency.value = f; o.connect(g); g.connect(ctx!.destination)
-      g.gain.setValueAtTime(vol, t0 + at); g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + len); o.start(t0 + at); o.stop(t0 + at + len + 0.02)
+    const a = audio(); const t0 = a.currentTime + 0.01
+    const tone = (type: OscillatorType, from: number, to: number, at: number, len: number, vol: number) => {
+      const o = a.createOscillator(); const g = a.createGain(); o.type = type; o.connect(g); g.connect(a.destination)
+      o.frequency.setValueAtTime(from, t0 + at); o.frequency.linearRampToValueAtTime(to, t0 + at + len)
+      g.gain.setValueAtTime(0.0001, t0 + at); g.gain.exponentialRampToValueAtTime(vol, t0 + at + 0.012); g.gain.setValueAtTime(vol, t0 + at + len * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + len)
+      o.start(t0 + at); o.stop(t0 + at + len + 0.02)
     }
-    if (ok) tone('sine', 880, 0, 0.09, 0.12)
-    else { tone('sawtooth', 300, 0, 0.2, 0.16); tone('sawtooth', 190, 0.24, 0.34, 0.16) }
+    if (ok) { tone('sine', 1047, 1047, 0, 0.08, 0.35); tone('sine', 1568, 1568, 0.085, 0.14, 0.35) }
+    else { tone('square', 233, 207, 0, 0.26, 0.22); tone('square', 156, 117, 0.34, 0.45, 0.22) }
   } catch { /* no audio */ }
 }

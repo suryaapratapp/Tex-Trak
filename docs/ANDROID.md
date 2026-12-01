@@ -13,6 +13,8 @@ cd app && npm run build && npx cap sync android
 cd android && ./gradlew assembleRelease
 ```
 
+`cap sync` leaves the `downloads` folder out of the app (the `capacitor:copy:after` script), so the app never carries a copy of an earlier APK.
+
 The release build is unsigned. Sign it with your own keystore (kept outside the repository, never committed):
 
 ```bash
@@ -27,7 +29,7 @@ Keep the same keystore for every release, or phones will refuse to update over t
 
 ## Offline
 
-- **Scanning offline:** Install, Take down and Register work with no signal. The phone checks each scan against the curtain list it last downloaded, shows the result at once, saves it, and sends it when the connection returns (every 20 seconds, when the network comes back, and when the app is reopened). Each saved scan carries its own id and the time it happened, so nothing is counted twice and the history keeps the true time.
+- **Scanning offline:** Install, Take down and Register work with no signal. Install and Take down only accept curtains on the phone's downloaded list. The phone checks each scan against the curtain list it last downloaded, shows the result at once, saves it, and sends it when the connection returns (every 20 seconds, when the network comes back, and when the app is reopened). Each saved scan carries its own id and the time it happened, so nothing is counted twice and the history keeps the true time.
 - **Strip at the top:** shows "You are offline" or "Sending N scans", and turns red if the server refused a scan (for example the curtain was installed elsewhere in the meantime). Tap it to see every scan, with Try again / Remove.
 - **Signing in offline:** a phone that has signed in once stays signed in, so it opens with no signal. The first sign-in on a phone needs a connection. A quick PIN (optional) locks the app and unlocks it offline; five wrong tries require a full sign-in.
 - **Needs a connection:** generating labels, importing locations and changing the label format.

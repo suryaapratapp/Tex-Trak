@@ -227,3 +227,21 @@ button.bg-cyan-600, a.bg-cyan-600 { box-shadow: 0 0 0 1px rgb(255 255 255 / .22)
   main { scroll-padding-bottom: 96px; }
 }
 @media (prefers-reduced-motion: reduce) { body::before { animation: none; } .skeleton::after { animation: none; } }
+
+/* =====================================================================
+   Calm on phones: a still, quiet background, flat buttons and no sliding
+   or glowing effects, so the thing to tap is the only thing asking for attention.
+   ===================================================================== */
+.curtain-tabs { animation: none !important; }
+@media (max-width: 640px) {
+  body::before { display: none; }
+  body { background: #f5f6fa; }
+  main > *, .card, .grid > .card { animation: none !important; }
+  .card { box-shadow: none !important; }
+  button.bg-cyan-600, a.bg-cyan-600 { background-image: none !important; background-color: #544bb8 !important; box-shadow: none !important; filter: none !important; transform: none !important; }
+  button.bg-cyan-600:disabled { background-color: #a9a5d3 !important; }
+  button.bg-stone-900:not(.keep-flat) { background-image: none !important; background-color: #232a40 !important; box-shadow: none !important; }
+  .live-dot::after { animation: none; display: none; }
+  .curtain-tabs { background: #f5f6fa; }
+  footer { font-size: 11.5px !important; }
+}

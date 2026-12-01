@@ -2,7 +2,8 @@ import { toast } from '../lib/toast'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Camera, CheckCircle2, CircleAlert, X } from 'lucide-react'
 import { Scanner } from '../components/Scanner'
-import { feedback } from '../lib/offline'
+import { TapFreeSwitch, useCodeBox, useWedge } from '../lib/scanInput'
+import { feedback, SCAN_RESULT, type ScanResult } from '../lib/offline'
 import { useQr, type Place, type Status, daysLeft, isOverdue, STATUS_LABEL, type Product, inBay, sortFloors, sortNames, SOON_DAYS } from './store'
 
 export const inputCls = 'h-12 w-full rounded-2xl border border-stone-200 bg-white px-4 text-[15px] text-stone-900 outline-none transition placeholder:text-stone-400 focus:border-cyan-500 focus:ring-4 focus:ring-cyan-100'
@@ -24,40 +25,37 @@ export function Notice({ kind, children, onClose }: { kind: 'ok' | 'error' | 'in
   return <div ref={box} className={`flex items-start gap-3 rounded-2xl border px-4 py-3 text-[14.5px] font-semibold ${t}`}>{kind === 'error' ? <CircleAlert size={19} className="mt-0.5 shrink-0" /> : <CheckCircle2 size={19} className="mt-0.5 shrink-0" />}<span className="flex-1">{children}</span>{onClose && <button onClick={onClose} aria-label="Dismiss"><X size={16} /></button>}</div>
 }
 
-/** Bluetooth / USB scanners and RFID handhelds type the code very fast and press Enter. This catches that even when no box is focused. */
-function useWedge(onCode: (c: string) => void, enabled: boolean) {
-  useEffect(() => {
-    if (!enabled) return
-    let buf = ''; let last = 0
-    const h = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement | null; if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return
-      const now = Date.now(); if (now - last > 80) buf = ''; last = now
-      if (e.key === 'Enter') { if (buf.length >= 4) { onCode(buf); e.preventDefault() } buf = ''; return }
-      if (e.key.length === 1) buf += e.key
-    }
-    window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h)
-  }, [onCode, enabled])
-}
-
-/** `instant`: for one-scan steps. A camera read counts straight away, and a phone is not made to open its keyboard. */
-export function ScanField({ label, onScan, disabled, placeholder = 'Code', instant = false, action = 'Add' }: { label: string; onScan: (code: string) => void; disabled?: boolean; placeholder?: string; instant?: boolean; action?: string }) {
-  const [v, setV] = useState(''); const [cam, setCam] = useState(false); const [tapFree, setTapFree] = useState(instant); const ref = useRef<HTMLInputElement>(null)
+/** `instant`: a one-scan step (a camera read closes the camera, and a phone is not made to open its keyboard).
+ *  `known`: the registered codes, so a code typed by hand can be logged as soon as it is complete.
+ *  `scanner={false}` when another box on the page already listens for the ring scanner. */
+export function ScanField({ label, onScan, disabled, placeholder = 'Or type the code', instant = false, action = 'Add', known, compact = false }: { compact?: boolean; label: string; onScan: (code: string) => void; disabled?: boolean; placeholder?: string; instant?: boolean; action?: string; known?: () => string[] }) {
+  const [v, setV] = useState(''); const [cam, setCam] = useState(false); const ref = useRef<HTMLInputElement>(null)
   const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
-  const submit = (code: string) => { const c = code.trim(); if (!c) return; onScan(c); setV(''); if (!instant) ref.current?.focus() }
-  useWedge(submit, !disabled); useEffect(() => { if (!disabled && !(instant && touch)) ref.current?.focus() }, [disabled]) // eslint-disable-line react-hooks/exhaustive-deps
+  const submit = (code: string) => { const c = code.trim(); if (!c) return; onScan(c); setV(''); if (!touch) ref.current?.focus() }
+  const box = useCodeBox({ value: v, setValue: setV, submit, known })
+  /** A code from the camera or from a scanner with no box selected. */
+  const scanned = (c: string) => { if (box.tapFree) submit(c); else { box.reset(); setV(c.trim()) } }
+  useWedge(scanned, !disabled)
+  // after a camera read in a one-scan step, close only once the code is accepted; a rejected one leaves the camera open to try again
+  const awaiting = useRef(false)
+  useEffect(() => {
+    if (!cam) return
+    let t: ReturnType<typeof setTimeout> | undefined
+    const h = (e: Event) => { if (!awaiting.current) return; awaiting.current = false; if ((e as CustomEvent<ScanResult>).detail.ok && instant) t = setTimeout(() => setCam(false), 500) }
+    window.addEventListener(SCAN_RESULT, h); return () => { clearTimeout(t); window.removeEventListener(SCAN_RESULT, h) }
+  }, [cam, instant])
+  useEffect(() => { if (!disabled && !touch) ref.current?.focus() }, [disabled]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (disabled) setCam(false) }, [disabled])
   return (
     <div>
-      <div className="mb-2 flex items-center justify-between gap-3"><span className="text-[14px] font-bold text-stone-600">{label}</span>
-        {!instant && <label className="flex cursor-pointer items-center gap-2 rounded-full border border-stone-200 bg-white px-3.5 py-1.5 text-[13px] font-bold text-stone-600"><input type="checkbox" checked={tapFree} onChange={(e) => setTapFree(e.target.checked)} className="h-4 w-4 accent-cyan-600" />Tap-free</label>}</div>
-      {instant && !cam && <button type="button" disabled={disabled} onClick={() => setCam(true)} className="mb-2 flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-cyan-600 text-[17px] font-bold text-white disabled:bg-stone-200 disabled:text-stone-400"><Camera size={22} />Scan with camera</button>}
-      <form onSubmit={(e) => { e.preventDefault(); submit(v) }} className="flex gap-2">
-        <input ref={ref} value={v} onChange={(e) => setV(e.target.value)} disabled={disabled} placeholder={placeholder} autoComplete="off" autoCapitalize="characters" className={inputCls} />
-        {!instant && <button type="button" onClick={() => setCam(!cam)} aria-label={cam ? 'Close camera' : 'Use camera'} className={`grid h-12 w-14 shrink-0 place-items-center rounded-2xl ${cam ? 'bg-cyan-600 text-white' : 'bg-cyan-50 text-cyan-700'}`}><Camera size={20} /></button>}
+      <div className="mb-2 flex items-center justify-between gap-3"><span className="min-w-0 text-[14.5px] font-bold leading-snug text-stone-600">{label}</span><TapFreeSwitch /></div>
+      <button type="button" disabled={disabled} onClick={() => setCam(true)} className={`mb-2 flex w-full items-center justify-center gap-2 rounded-2xl bg-cyan-600 text-[17px] font-bold text-white disabled:bg-stone-200 disabled:text-stone-400 ${compact ? 'min-h-[46px]' : 'min-h-[54px]'}`}><Camera size={22} />Scan with camera</button>
+      <form onSubmit={(e) => { e.preventDefault(); box.reset(); submit(v) }} className="flex gap-2">
+        <input ref={ref} value={v} onChange={(e) => box.change(e.target.value)} onKeyDown={box.keyDown} disabled={disabled} placeholder={placeholder} aria-label={placeholder} autoComplete="off" autoCorrect="off" spellCheck={false} autoCapitalize="characters" enterKeyHint="done" className={`${inputCls} min-w-0 flex-1`} />
         <button disabled={disabled || !v.trim()} className="h-12 shrink-0 rounded-2xl bg-stone-200 px-5 text-[15px] font-bold text-stone-500 transition enabled:bg-cyan-600 enabled:text-white">{action}</button>
       </form>
-      {cam && <div className="mt-3"><Scanner autoStart={instant} onScan={(c) => { if (instant) setCam(false); if (tapFree) submit(c); else setV(c) }} /></div>}
-      {tapFree && !instant && <p className="mt-2 text-[12.5px] text-stone-400">Tap-free is on: scanned codes are logged straight away.</p>}
+      {!compact && <p className="mt-1.5 text-[12.5px] leading-snug text-stone-400">{box.tapFree ? 'Tap-free is on: camera and ring-scanner scans are logged straight away.' : `Tap-free is off: scan, check the code, then press ${action}.`}</p>}
+      {cam && <Scanner autoStart onClose={() => setCam(false)} onScan={(c) => { if (!box.tapFree) setCam(false); else awaiting.current = true; scanned(c) }} />}
     </div>)
 }
 
@@ -88,5 +86,5 @@ export const DaysChip = ({ p }: { p: Product }) => { const d = daysLeft(p); if (
 export function useFlash() {
   const [m, setM] = useState<{ kind: 'ok' | 'error' | 'info'; text: string } | null>(null)
   useEffect(() => { if (m?.kind === 'ok') { const t = setTimeout(() => setM(null), 2500); return () => clearTimeout(t) } }, [m])
-  return { flash: m, ok: (text: string) => { feedback(true); setM({ kind: 'ok', text }) }, err: (text: string) => { feedback(false); setM({ kind: 'error', text }) }, clear: () => setM(null) }
+  return { flash: m, ok: (text: string) => { feedback(true, text); setM({ kind: 'ok', text }) }, err: (text: string) => { feedback(false, text); setM({ kind: 'error', text }) }, clear: () => setM(null) }
 }

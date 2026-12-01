@@ -2,6 +2,7 @@ import { ask } from '../components/Confirm'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Camera, Search, WifiOff, X as XIcon } from 'lucide-react'
 import { Scanner } from '../components/Scanner'
+import { TapFreeSwitch, useCodeBox, useWedge } from '../lib/scanInput'
 import { feedback } from '../lib/offline'
 import { useAuth } from '../lib/auth'
 import { useNet } from '../lib/offline'
@@ -35,7 +36,8 @@ export function OmniInput({ kind, label, placeholder, autoFocus = true, onItem, 
   onItem?: (item: Item, packQty: number) => void; onLoc?: (loc: Loc) => void; onOrder?: (number: string) => void; onUnknown?: (code: string) => void
 }) {
   const ix = useIndex(); const [v, setV] = useState(''); const [cam, setCam] = useState(false); const [msg, setMsg] = useState(''); const [open, setOpen] = useState(false); const ref = useRef<HTMLInputElement>(null)
-  useEffect(() => { if (autoFocus) ref.current?.focus() }, [autoFocus])
+  const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
+  useEffect(() => { if (autoFocus && !touch) ref.current?.focus() }, [autoFocus]) // eslint-disable-line react-hooks/exhaustive-deps
   const matches = useMemo(() => {
     const q = v.trim().toLowerCase(); if (q.length < 2) return []
     const out: { key: string; label: string; sub: string; pick: () => void }[] = []
@@ -46,20 +48,25 @@ export function OmniInput({ kind, label, placeholder, autoFocus = true, onItem, 
   const submit = (raw: string) => {
     const code = raw.trim(); if (!code) return
     const r = resolveCode(ix, code); setOpen(false)
-    const done = () => { setV(''); setMsg(''); ref.current?.focus() }
+    const done = () => { setV(''); setMsg(''); if (!touch) ref.current?.focus() }
     if (!r) { feedback(false); if (onUnknown) onUnknown(norm(code)); setMsg(`“${code}” is not in the system yet.`); return }
     if (r.kind === 'item') { if (kind === 'loc') { feedback(false); setMsg('That is an item code. Scan a location.'); return } if (!r.item.active) { feedback(false); setMsg(`${r.item.sku} is switched off.`); return } feedback(true); onItem?.(r.item, r.packQty); return done() }
     if (r.kind === 'loc') { if (kind === 'item') { feedback(false); setMsg('That is a location code. Scan an item.'); return } feedback(true); onLoc?.(r.loc); return done() }
     if (kind !== 'any') { feedback(false); setMsg('That is an order number.'); return }
     feedback(true); onOrder?.(r.number); done()
   }
+  // only exact codes log themselves: typing part of a name must still show the list of matches
+  const known = () => [...(kind !== 'loc' ? ix.items.flatMap((i) => [i.sku, i.barcode].filter(Boolean)) : []), ...(kind !== 'item' ? ix.locs.map((l) => l.code) : [])]
+  const box = useCodeBox({ value: v, setValue: (n) => { setV(n); setOpen(true); setMsg('') }, submit, known })
+  const scanned = (c: string) => { if (box.tapFree) submit(c); else { box.reset(); setV(c.trim()); setMsg('') } }
+  useWedge(scanned, true, autoFocus ? 1 : 0) // the page's main box takes the scan
   return (
     <div className="relative">
-      <div className="mb-2 text-[14px] font-bold text-stone-600">{label}</div>
+      <div className="mb-2 flex items-center justify-between gap-3"><span className="text-[14px] font-bold text-stone-600">{label}</span><TapFreeSwitch /></div>
       <form onSubmit={(e) => { e.preventDefault(); submit(v) }} className="flex gap-2">
         <div className="relative min-w-0 flex-1">
           <Search size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-stone-400" />
-          <input ref={ref} value={v} onChange={(e) => { setV(e.target.value); setOpen(true); setMsg('') }} onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)} placeholder={placeholder ?? 'Scan, type a code, or search by name'} autoComplete="off" autoCapitalize="characters" className={inputCls + ' pl-11'} aria-label={label} />
+          <input ref={ref} value={v} onChange={(e) => box.change(e.target.value)} onKeyDown={box.keyDown} onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)} placeholder={placeholder ?? 'Scan, type a code, or search by name'} autoComplete="off" autoCapitalize="characters" className={inputCls + ' pl-11'} aria-label={label} />
           {open && matches.length > 0 && (
             <div className="absolute z-30 mt-2 max-h-72 w-full overflow-auto rounded-2xl border border-stone-200 bg-white p-1.5 shadow-xl">
               {matches.map((m) => <button type="button" key={m.key} onMouseDown={(e) => e.preventDefault()} onClick={() => { feedback(true); m.pick(); setV(''); setOpen(false); setMsg('') }} className="flex w-full items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-left hover:bg-cyan-50"><span className="truncate text-[14.5px] font-semibold text-stone-800">{m.label}</span><span className="mono shrink-0 text-[12.5px] text-stone-400">{m.sub}</span></button>)}
@@ -69,7 +76,7 @@ export function OmniInput({ kind, label, placeholder, autoFocus = true, onItem, 
       </form>
       {msg && <p className="mt-2 text-[13.5px] font-semibold text-rose-600">{msg}</p>}
       {hint && !msg && <p className="mt-2 text-[12.5px] text-stone-400">{hint}</p>}
-      {cam && <div className="mt-3"><Scanner onScan={(c) => submit(c)} /></div>}
+      {cam && <Scanner autoStart onClose={() => setCam(false)} onScan={(c) => { if (!box.tapFree) setCam(false); scanned(c) }} />}
     </div>)
 }
 

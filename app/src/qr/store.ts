@@ -60,6 +60,8 @@ interface S {
   flush: () => Promise<void>
   retryOp: (id: string) => void
   discardOp: (id: string) => Promise<void>
+  /** The registered curtain for a scanned code, asking the server once if this device does not know it yet. */
+  find: (code: string) => Promise<Product | undefined>
   register: (codes: string[], meta: Meta) => Promise<{ added: string[]; skipped: string[]; error?: string; queued?: boolean }>
   install: (code: string, place: Place, opts?: { replaces?: string }) => Promise<Result & { queued?: boolean }>
   takeDown: (code: string, reason: Reason, notes?: string) => Promise<Result & { place?: Place; queued?: boolean }>
@@ -70,6 +72,8 @@ interface S {
   setFormat: (f: CodeFormat) => Promise<Result>
   generate: (productCode: string, name: string, count: number, register: boolean, dueDays?: number) => Promise<{ batch?: Batch; error?: string }>
 }
+/** The one message for a code that is not on the register. */
+export const notRegistered = (code: string) => `${code} is not registered.${useNet.getState().online ? '' : ' This phone is offline, so it checked its last downloaded list.'} Only registered curtains can be scanned.`
 const rpcErr = (e: { message: string }): Result => ({ ok: false, message: e.message })
 const needsNet = 'This needs a connection. Try again when you are back online.'
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`)
@@ -157,6 +161,11 @@ export const useQr = create<S>((set, get) => {
     retryOp: (id) => { set((s) => ({ ops: s.ops.map((o) => (o.id === id ? { ...o, state: 'pending', error: undefined } : o)), log: s.log.map((l) => (l.id === id ? { ...l, state: 'pending', message: undefined } : l)) })); persist(); void get().flush() },
     discardOp: async (id) => { set((s) => ({ ops: s.ops.filter((o) => o.id !== id), log: s.log.filter((l) => l.id !== id) })); persist(); if (get().org) await get().load(get().org) },
 
+    find: async (code) => {
+      const c = normalise(code); const had = get().products[c]; if (had) return had
+      if (get().org && useNet.getState().online) await get().load(get().org) // it may have been registered on another device a moment ago
+      return get().products[c]
+    },
     register: async (codes, meta) => {
       const st = get(); const list = [...new Set(codes.map(normalise).filter(Boolean))]; const added: string[] = [], skipped: string[] = []
       for (const c of list) { const ex = st.products[c]; if (ex && ex.status !== 'removed') skipped.push(c); else added.push(c) }
@@ -169,11 +178,7 @@ export const useQr = create<S>((set, get) => {
       if (!hosp) return { ok: false, message: 'Choose the hospital first.' }
       if (!place.ward || !place.bay) return { ok: false, message: 'Choose the ward and bay.' }
       const text = `${c} installed at ${placeText(st, place)}`; const online = useNet.getState().online
-      if (!p) {
-        if (online) { const { data, error } = await supabase.rpc('qr_install', { p_org: st.org, p_code: c, p_hospital: place.hospitalId, p_floor: place.floor ?? null, p_ward: place.ward ?? null, p_bay: place.bay ?? null, p_replaces: opts?.replaces ?? null, p_op: uid() }); if (error) return isNetworkError(error) ? { ok: false, message: 'No connection, and this phone does not know that code yet.' } : rpcErr(error); if (data.ok) await get().load(st.org); return data as Result }
-        push({ id: uid(), org: st.org, kind: 'install', at: Date.now(), code: c, unverified: true, args: { code: c, hospital: place.hospitalId, floor: place.floor, ward: place.ward, bay: place.bay, replaces: opts?.replaces }, text, state: 'pending' })
-        return { ok: true, message: `${c} saved. This phone does not know that code yet, so it will be checked when you are online.`, queued: true }
-      }
+      if (!p) { const found = await get().find(c); if (!found) return { ok: false, message: notRegistered(c) }; return get().install(c, place, opts) }
       if (p.status === 'in_use') return { ok: false, message: `${c} is already installed at ${placeText(st, p.place)}.` }
       if (p.status === 'retired') return { ok: false, message: `${c} has been retired and cannot be installed.` }
       if (p.status === 'removed') return { ok: false, message: `${c} was taken down. Register it again once it is back in stock.` }
@@ -183,10 +188,7 @@ export const useQr = create<S>((set, get) => {
     },
     takeDown: async (code, reason, notes) => {
       const st = get(); const c = normalise(code); const p = st.products[c]; const online = useNet.getState().online
-      if (!p) {
-        if (online) { const { data, error } = await supabase.rpc('qr_takedown', { p_org: st.org, p_code: c, p_reason: reason, p_notes: notes ?? null, p_op: uid() }); if (error) return isNetworkError(error) ? { ok: false, message: 'No connection, and this phone does not know that code yet.' } : rpcErr(error); if (data.ok) await get().load(st.org); return { ok: data.ok, message: data.message, place: data.hospital_id ? { hospitalId: data.hospital_id, floor: data.floor ?? undefined, ward: data.ward ?? undefined, bay: data.bay ?? undefined } : undefined } }
-        return { ok: false, message: `${c} is not on this phone’s list, and there is no connection to check it.` }
-      }
+      if (!p) { const found = await get().find(c); if (!found) return { ok: false, message: notRegistered(c) }; return get().takeDown(c, reason, notes) }
       if (p.status !== 'in_use') return { ok: false, message: `${c} is not installed anywhere right now.` }
       const place = p.place
       push({ id: uid(), org: st.org, kind: 'takedown', at: Date.now(), code: c, args: { reason, notes }, text: `${c} taken down${place?.bay ? ` from ${[place.ward, place.bay].filter(Boolean).join(' · ')}` : ''}`, state: 'pending' })

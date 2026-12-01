@@ -30,7 +30,8 @@ export default function Scan() {
   const [task, setTask] = useState<Task>('smart'); const [manual, setManual] = useState(''); const [found, setFound] = useState<Found>(null); const [msg, setMsg] = useState<{ level: 'ok' | 'warn' | 'error'; title: string; detail: string } | null>(null)
   const result = useRef<HTMLDivElement>(null)
   useEffect(() => { if (found || msg) result.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [found, msg]) // show the result without scrolling
-  useEffect(() => { if (msg && msg.level !== 'warn') feedback(msg.level === 'ok') }, [msg])
+  useEffect(() => { if (msg && msg.level !== 'warn') feedback(msg.level === 'ok', msg.title) }, [msg])
+  useEffect(() => { if (found) feedback(true, 'Found') }, [found]) // a recognised label sounds like any other good scan
   const user = useAuth((x) => x.user); const orgId = role === 'superadmin' ? null : role
   const [list, setList] = useState<Entry[]>([]); const [open, setOpen] = useState<Ship[]>([]); const [count, setCount] = useState('')
   const reload = useCallback(async () => {

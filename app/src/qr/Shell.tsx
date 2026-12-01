@@ -10,8 +10,8 @@ function CurtainTabs() {
   const page = useStore((s) => s.page); const role = useStore((s) => s.role); const mine = JOBS.filter(([id]) => hasFeature(role, id))
   if (mine.length < 2) return null
   return (
-    <nav aria-label="Curtain jobs" className="mx-auto w-full max-w-[1100px] px-4 pt-4 sm:px-8">
-      <div className="flex gap-1 rounded-2xl bg-stone-200/70 p-1">{mine.map(([id, label]) => <button key={id} onClick={() => go(id)} aria-current={page === id ? 'page' : undefined} className={`min-h-[44px] min-w-0 flex-1 whitespace-nowrap rounded-xl px-0.5 text-[13px] font-bold sm:text-[15px] ${page === id ? 'bg-white text-stone-900 shadow' : 'text-stone-600'}`}>{label}</button>)}</div>
+    <nav aria-label="Curtain jobs" className="curtain-tabs sticky top-0 z-20 mx-auto w-full max-w-[1100px] px-3 py-2 sm:px-8">
+      <div className="flex gap-1 rounded-2xl bg-stone-200/90 p-1 backdrop-blur">{mine.map(([id, label]) => <button key={id} onClick={() => go(id)} aria-current={page === id ? 'page' : undefined} className={`min-h-[44px] min-w-0 flex-1 whitespace-nowrap rounded-xl px-0.5 text-[13px] font-bold sm:text-[15px] ${page === id ? 'bg-white text-stone-900 shadow' : 'text-stone-600'}`}>{label}</button>)}</div>
     </nav>)
 }
 

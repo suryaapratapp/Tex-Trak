@@ -34,7 +34,9 @@ const JUMPS: [string, number][] = [['Morning delivery', 335], ['Recycling runs',
 const visible = (i: NavItem, role: Role) => { const u = useAuth.getState().user; if (i.demoOnly && useStore.getState().mode === 'live') return false; if (i.always) return !!u; if (i.adminOnly) return u?.role === 'superadmin'; if (i.teamOnly) return u?.role === 'org_admin' && useAuth.getState().orgs.find((o) => o.id === u.org_id)?.kind !== 'customer'; return hasFeature(role, i.id) }
 export const allowedPages = (role: Role) => GROUPS.flatMap((g) => g.items).filter((i) => visible(i, role)).map((i) => i.id).concat(['item']).concat(hasFeature(role, 'qrlabels') ? ['qrlabels'] : [])
 
-const NAV_PRIORITY = ['command', 'scan', 'shipments', 'map', 'qrinstall', 'whscan', 'whreceive', 'qrdash', 'whdash', 'alerts', 'planner', 'inventory', 'help', 'account']
+/** Curtain jobs come first for the people who do them; accounts without them see the others as before. */
+const NAV_PRIORITY = ['command', 'qrinstall', 'qrtakedown', 'qrlocations', 'scan', 'shipments', 'map', 'whscan', 'whreceive', 'qrdash', 'whdash', 'alerts', 'planner', 'inventory', 'help', 'account']
+const SHORT: Record<string, string> = { qrinstall: 'Hang', qrtakedown: 'Take down', qrlocations: 'Chart', qrdash: 'Curtains' }
 /** The phone's thumb bar: the four things this person uses most, and More for the rest. Only what their account may open. */
 function BottomNav({ role, active, onGo, onMore }: { role: Role; active: string; onGo: (id: string) => void; onMore: () => void }) {
   const ok = allowedPages(role); const all = GROUPS.flatMap((g) => g.items.map((i) => ({ ...i, accent: ACCENT[g.title] ?? '#6a57e6' })))
@@ -43,9 +45,9 @@ function BottomNav({ role, active, onGo, onMore }: { role: Role; active: string;
     <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 xl:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
       <div className="mx-2 mb-2 flex items-stretch rounded-[22px] border border-white/70 bg-white/85 p-1.5 shadow-[0_10px_40px_-8px_rgba(60,50,160,.45)] backdrop-blur-xl">
         {picks.map((i) => { const on = active === i.id; return (
-          <button key={i.id} onClick={() => onGo(i.id)} aria-current={on ? 'page' : undefined} className="relative flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-2xl px-1 py-2 text-[11px] font-bold transition" style={{ color: on ? i.accent : '#7a839b', background: on ? `${i.accent}14` : undefined }}>
+          <button key={i.id} onClick={() => onGo(i.id)} aria-current={on ? 'page' : undefined} className="relative flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-2xl px-0 py-2 text-[11px] font-bold tracking-tight transition" style={{ color: on ? i.accent : '#7a839b', background: on ? `${i.accent}14` : undefined }}>
             {on && <i className="absolute -top-1 h-1 w-8 rounded-full" style={{ background: i.accent, boxShadow: `0 0 14px ${i.accent}` }} />}
-            <span className="grid h-6 w-6 place-items-center [&>svg]:h-[22px] [&>svg]:w-[22px]">{i.icon}</span><span className="max-w-full truncate">{i.label.replace('Scan station', 'Scan').replace('Shipments', 'Ship').split(' ')[0]}</span></button>) })}
+            <span className="grid h-6 w-6 place-items-center [&>svg]:h-[22px] [&>svg]:w-[22px]">{i.icon}</span><span className="max-w-full truncate">{SHORT[i.id] ?? i.label.replace('Scan station', 'Scan').replace('Shipments', 'Ship').split(' ')[0]}</span></button>) })}
         <button onClick={onMore} className="flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-2xl px-1 py-2 text-[11px] font-bold text-stone-500"><span className="grid h-6 w-6 place-items-center"><Ellipsis size={22} /></span>More</button>
       </div>
     </nav>)

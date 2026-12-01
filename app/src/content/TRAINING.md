@@ -78,7 +78,7 @@ You need the permission for installing or taking down to do either. One bay hold
 
 ### Fitters: hanging a curtain
 1. Open **Install** (the **Hang** tab).
-2. **Scan the curtain**: press *Scan with camera*, or type the code and press *Next*. If the label is not registered yet and you are allowed to register, press *Register it and carry on*.
+2. **Scan the curtain**: press *Scan with camera*, or type the code and press *Next*. A label that is not registered is refused; register it on **Register** first.
 3. **Tap the bay it is going in** on the ward chart. Choose the hospital and floor first if you have more than one. A bay that already has a curtain is refused.
 
 ### Fitters: taking down and swapping
@@ -180,9 +180,25 @@ Scan station → **Any code**. Scan or type any code and Tex-Trak finds what it 
 | Curtain | Status and place | Go to Install or Take down |
 | Equipment (`SC-004`) | Holder, battery | Check out / return |
 
-Camera scanning reads QR codes and common barcodes. *Tap-free* logs each code as soon as it is read.
+Camera scanning reads QR codes and common barcodes. You can also use a Bluetooth or USB scanner, including a finger-worn **ring scanner**, or type the code.
 
-**Getting the camera to read a code.** Put the code inside the box. The camera tries close-ups by itself, and if nothing reads after a few seconds it zooms in step by step and shows tips. To zoom yourself, use **−** and **+**, the slider, or pinch the picture; the camera then stays where you put it. Press *Let the camera zoom by itself* to hand it back. Where the phone supports it, you can tap the picture to refocus and use the torch button. If a code still will not read, type it instead.
+1. Press **Scan with camera** (or **Start camera**) and point it at the label. On a phone the camera fills the screen.
+2. Press **Close camera** when you have finished. In a one-scan step it closes by itself once the code is accepted; a rejected code keeps it open so you can try again.
+
+**Tap-free** is the switch above every scan box, remembered on each phone.
+- **On:** a camera or ring-scanner scan is logged straight away. A scanner does not need to send Enter, and you do not need to tap a box first. A code typed by hand is logged once it matches a registered code that no other code continues; otherwise press Enter or the button.
+- **Off:** the scan only fills the box. Check it, then press the button.
+
+**Only registered curtains are accepted.** Any other code is refused with the error sound, including when the phone is offline (it then checks the list it last downloaded). Add new labels on **Register**.
+
+| Sound | Meaning |
+|---|---|
+| **A bright, rising two-note chime** | The scan was accepted. |
+| **A long, low, rough double buzz, with a long vibration** | The scan was refused. Read the red message on the screen. |
+
+Try both under **My account → Scan sounds**. Turn the volume up; on an iPhone also switch silent mode off. Sound starts after your first touch or scan.
+
+**Getting the camera to read a code.** Put the code inside the box. The camera tries close-ups by itself, and if nothing reads after a few seconds it zooms in step by step and shows tips. To zoom yourself, use **−** and **+**, the slider, or pinch the picture; the camera then stays where you put it. Press the sparkle button to hand it back. Where the phone supports it, you can tap the picture to refocus and use the torch button. If a code still will not read, type it instead.
 
 Every scan is saved to a shared scan log.
 

@@ -4,7 +4,7 @@ import { btnGhost, btnPrimary, Field, inputCls, Notice, Section } from './ui'
 import { ask } from '../components/Confirm'
 import { ROLE_LABEL, useAuth } from '../lib/auth'
 import { PasswordInput } from '../components/PasswordInput'
-import { isNative } from '../lib/offline'
+import { feedback, isNative } from '../lib/offline'
 import { hasPin, removePin, setPin } from '../lib/pin'
 import { giveConsent, openLocationSettings, startTracking, useTracking } from '../native/tracking'
 import { FEATURES } from '../sim/features'
@@ -28,6 +28,8 @@ export default function Account(): React.ReactElement {
           {isNative && <div className="mt-6 border-t border-stone-100 pt-5"><div className="text-[15px] font-semibold text-stone-900">Quick PIN {hasPin(user.id) ? '(on)' : '(off)'}</div><p className="mt-1 text-[14px] text-stone-500">Opens the app without a connection.</p>
             <div className="mt-3 flex gap-2"><input value={pin} onChange={(e) => { setP(e.target.value.replace(/\D/g, '').slice(0, 6)); setPinMsg('') }} inputMode="numeric" type="password" placeholder="4 to 6 digits" className="h-12 w-44 rounded-lg border border-stone-200 px-4 text-[16px]" /><button disabled={pin.length < 4} onClick={async () => { await setPin(user.id, pin); setP(''); setPinMsg('PIN saved.') }} className={btnPrimary}>Save</button>{hasPin(user.id) && <button onClick={() => { removePin(); setPinMsg('PIN removed.') }} className="rounded-lg border border-stone-200 px-4 text-[14px] font-medium text-stone-600">Remove</button>}</div>
             {pinMsg && <p className="mt-2 text-[13.5px] text-emerald-700">{pinMsg}</p>}</div>}</Section>}
+        <Section title="Scan sounds" sub="Check you can hear both. Turn your phone’s volume up; on an iPhone also switch silent mode off.">
+          <div className="grid grid-cols-2 gap-2"><button onClick={() => feedback(true)} className={`${btnGhost} min-h-[52px] !px-2`}>Play success</button><button onClick={() => feedback(false)} className={`${btnGhost} min-h-[52px] !px-2`}>Play error</button></div></Section>
         <Section title="Where you are signed in" sub="Several people can use this account at the same time. Signing out normally ends only the phone or computer in your hand.">
           <button onClick={async () => { if (!(await ask('Sign out on every phone and computer using this account, including this one? Anyone else sharing it will need to sign in again. Their screens usually notice within a couple of minutes.', 'Sign out everywhere'))) return; const e = await signOutEverywhere(); if (e) setM({ k: 'error', t: e }) }} className={`${btnGhost} min-h-[48px]`}>Sign out on every device</button></Section>
         <Section title="Change password" sub="Use at least 8 characters.">
