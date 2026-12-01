@@ -7,6 +7,7 @@ import { useStore } from '../store'
 import { btnGhost, btnPrimary, Notice, ScanField, Section, useFlash } from './ui'
 import { fmtDateTime, inBay, normalise, notRegistered, REASONS, sortFloors, useQr, type Loc } from './store'
 import { feedback } from '../lib/offline'
+import { csvRows } from '../lib/csv'
 import { usePhone } from '../lib/usePhone'
 import { bayState, WardPlan } from './WardPlan'
 import { BaySheet } from './BaySheet'
@@ -53,7 +54,7 @@ export default function Locations() {
     const r = await st.layout(fn, args); if (r.ok) ok(r.message); else err(r.message)
   }
   const onFile = async (f?: File) => { if (!f) return; const rows = parseCsv(await f.text()); if (!rows) return err('The file needs Hospital, Ward and Bay columns.'); const r = await st.importLocations(rows); if (r.error) return err(r.error); ok(r.added ? `${r.added} new bays added${r.hospitals ? `, ${r.hospitals} new hospital${r.hospitals > 1 ? 's' : ''}` : ''}.` : 'Nothing new: every row was already on the system.') }
-  const exportCsv = () => download('locations.csv', 'Hospital,Code,Floor,Ward,Bay\n' + locs.map((l) => { const h = hospitals.find((x) => x.id === l.hospitalId)!; return [h.name, h.code, l.floor, l.ward, l.bay].join(',') }).join('\n'))
+  const exportCsv = () => download('locations.csv', csvRows([['Hospital', 'Code', 'Floor', 'Ward', 'Bay'], ...locs.map((l) => { const h = hospitals.find((x) => x.id === l.hospitalId)!; return [h.name, h.code, l.floor, l.ward, l.bay] })]))
   const recent = history.filter((h) => h.hospitalId === hospital?.id).slice(0, 12)
 
   const importBox = (

@@ -3,13 +3,14 @@ import { Download } from 'lucide-react'
 import { Page } from '../components/ui'
 import { btnGhost, inputCls, Section, Field } from './ui'
 import { fmtDate, REASONS, useQr } from './store'
+import { csvRows } from '../lib/csv'
 
 const PERIODS: [string, number][] = [['Last 7 days', 7], ['Last 30 days', 30], ['Last 90 days', 90], ['Last 12 months', 365], ['All time', 99999]]
 export default function Reports() {
   const st = useQr(); const [type, setType] = useState<'installed' | 'removed'>('installed'); const [days, setDays] = useState(90); const [site, setSite] = useState('')
   const rows = st.history.filter((h) => h.type === type && h.ts >= Date.now() - days * 86400000 && (!site || h.hospitalId === site))
   const byReason = REASONS.map((r) => ({ r, n: rows.filter((h) => h.reason === r.value).length }))
-  const csv = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([['Date,Code,Hospital,Where,Reason,Note', ...rows.map((h) => [fmtDate(h.ts), h.code, st.hospitals.find((x) => x.id === h.hospitalId)?.name ?? '', h.where ?? '', h.reason ?? '', h.notes ?? ''].map((c) => `"${c}"`).join(','))].join('\n')], { type: 'text/csv' })); a.download = `${type}-report.csv`; a.click() }
+  const csv = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csvRows([['Date', 'Code', 'Hospital', 'Where', 'Reason', 'Note'], ...rows.map((h) => [fmtDate(h.ts), h.code, st.hospitals.find((x) => x.id === h.hospitalId)?.name ?? '', h.where ?? '', h.reason ?? '', h.notes ?? ''])])], { type: 'text/csv' })); a.download = `${type}-report.csv`; a.click() }
   return (
     <Page title="Reports" sub="Installations and take-downs over time" right={<button onClick={csv} className={`${btnGhost} flex items-center gap-2`}><Download size={16} /> Export CSV</button>}>
       <div className="mx-auto max-w-[1100px] space-y-6">

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Download, X } from 'lucide-react'
 import { Page } from '../components/ui'
 import { QrImg } from '../components/QrImg'
+import { csvRows } from '../lib/csv'
 import { btnGhost, DaysChip, inputCls, Notice, StatusChip, useFlash } from './ui'
 import { fmtDate, fmtDateTime, isDueSoon, isOverdue, placeText, REASONS, SOON_DAYS, useQr, type Product } from './store'
 
@@ -18,7 +19,7 @@ export default function Products() {
   const match = (p: Product) => f === 'all' || (f === 'overdue' ? isOverdue(p) : f === 'soon' ? isDueSoon(p) : p.status === f)
   const list = all.filter((p) => match(p) && (!site || p.place?.hospitalId === site) && p.code.includes(q.trim().toUpperCase()))
   const sel = open ? products[open] : null
-  const exportCsv = () => { const rows = [['Code', 'Type', 'Status', 'Location', 'Installed', 'Due'], ...list.map((p) => [p.code, p.type, p.status, placeText(st, p.place), p.installedAt ? fmtDate(p.installedAt) : '', p.dueAt ? fmtDate(p.dueAt) : ''])]; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.map((r) => r.map((c) => `"${c}"`).join(',')).join('\n')], { type: 'text/csv' })); a.download = 'products.csv'; a.click() }
+  const exportCsv = () => { const rows = [['Code', 'Type', 'Status', 'Location', 'Installed', 'Due'], ...list.map((p) => [p.code, p.type, p.status, placeText(st, p.place), p.installedAt ? fmtDate(p.installedAt) : '', p.dueAt ? fmtDate(p.dueAt) : ''])]; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csvRows(rows)], { type: 'text/csv' })); a.download = 'products.csv'; a.click() }
   return (
     <Page title="Products" sub={`${list.length.toLocaleString('en-GB')} ${f === 'all' ? 'products' : 'shown'}`} right={<button onClick={exportCsv} className={`${btnGhost} flex items-center gap-2`}><Download size={16} /> Export CSV</button>}>
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-6">{tiles.map((t) => (

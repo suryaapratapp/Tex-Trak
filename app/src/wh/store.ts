@@ -1,3 +1,4 @@
+import { csvRows } from '../lib/csv'
 import { useEffect, useMemo, useRef } from 'react'
 import { create } from 'zustand'
 import { supabase } from '../lib/supabase'
@@ -239,8 +240,7 @@ export const fmtWhen = (iso: string) => new Date(iso).toLocaleString('en-GB', { 
 export const daysTo = (d: string) => ukDaysTo(d.slice(0, 10))
 export const locName = (ix: Index, id: string | null | undefined) => (id ? ix.locById.get(id)?.code ?? '?' : '–')
 export function csvDownload(name: string, rows: (string | number | null | undefined)[][]) {
-  const esc = (v: string | number | null | undefined) => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.map((r) => r.map(esc).join(',')).join('\n')], { type: 'text/csv' })); a.download = name; a.click()
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csvRows(rows)], { type: 'text/csv' })); a.download = name; a.click()
 }
 /** Small, dependable CSV reader: quotes, commas and line breaks inside quotes. */
 export function parseCsv(text: string): Record<string, string>[] {
