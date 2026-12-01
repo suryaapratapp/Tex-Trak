@@ -11,11 +11,14 @@ export const ROLE_LABEL: Record<AccountRole, string> = { superadmin: 'Super Admi
 export const orgOffMessage = (o: { name?: string; off_reason?: string } | undefined) => `Access for ${o?.name ?? 'your organisation'} has been switched off by Tex-Trak${o?.off_reason?.trim() ? `. Reason: ${o.off_reason.trim()}` : ''}. Please contact your administrator, or surya@circai.co.uk.`
 export const ACCOUNT_OFF = 'Your account has been switched off by your administrator. Please contact them, or surya@circai.co.uk.'
 const emailOf = (u: string) => `${u.trim().toLowerCase()}@textrak.local`
+/** Ends this device's sign-in only. The library's own default ends every session on the account, which signs out
+ *  everyone else who shares the same username and password. */
+const endThisSession = () => supabase.auth.signOut({ scope: 'local' })
 
 interface A {
   ready: boolean; user: Profile | null; orgs: Org[]; people: Profile[]; notice: string
   checkAccess: () => Promise<void>
-  init: () => Promise<void>; signIn: (u: string, p: string) => Promise<string | null>; signOut: () => Promise<void>; refresh: () => Promise<void>
+  init: () => Promise<void>; signIn: (u: string, p: string) => Promise<string | null>; signOut: () => Promise<void>; signOutEverywhere: () => Promise<string | null>; refresh: () => Promise<void>
   api: (action: string, body: Record<string, unknown>) => Promise<{ error?: string; [k: string]: unknown }>
   changePassword: (current: string, next: string) => Promise<string | null>
 }
@@ -38,10 +41,10 @@ export const useAuth = create<A>((set, get) => ({
     if (!uid) { set({ user: null, orgs: [], people: [], ready: true }); return }
     const { data: me, error: me_e } = await supabase.from('profiles').select('*').eq('id', uid).maybeSingle()
     if (me_e && isNetworkError(me_e) && cached?.user.id === uid) { set({ user: cached.user, orgs: cached.orgs, people: [], ready: true }); applyRole(cached.user); return }
-    if (!me || !me.active) { await supabase.auth.signOut(); await kvDel('auth-cache'); set({ user: null, orgs: [], people: [], ready: true, notice: ACCOUNT_OFF }); return }
+    if (!me || !me.active) { await endThisSession(); await kvDel('auth-cache'); set({ user: null, orgs: [], people: [], ready: true, notice: ACCOUNT_OFF }); return }
     const [{ data: orgs }, { data: people }] = await Promise.all([supabase.from('orgs').select('*').order('name'), supabase.from('profiles').select('*').order('full_name')])
     const myOrg = (orgs ?? []).find((o) => o.id === me.org_id) as Org | undefined
-    if (me.role !== 'superadmin' && !myOrg?.active) { await stopTracking(); await supabase.auth.signOut(); await kvDel('auth-cache'); set({ user: null, orgs: [], people: [], ready: true, notice: orgOffMessage(myOrg) }); return }
+    if (me.role !== 'superadmin' && !myOrg?.active) { await stopTracking(); await endThisSession(); await kvDel('auth-cache'); set({ user: null, orgs: [], people: [], ready: true, notice: orgOffMessage(myOrg) }); return }
     const user = me as Profile; set({ user, orgs: (orgs ?? []) as Org[], people: (people ?? []) as Profile[], ready: true })
     void kvSet('auth-cache', { user, orgs: orgs ?? [] }); applyRole(user)
     if (myOrg?.kind !== 'customer') void startTracking(user) // customers are never tracked
@@ -60,7 +63,12 @@ export const useAuth = create<A>((set, get) => ({
     if (!user) { const n = get().notice; set({ notice: '' }); return n || ACCOUNT_OFF } // refresh explains why it refused
     useStore.getState().set({ page: 'command' }); location.hash = 'command'; return null
   },
-  signOut: async () => { await stopTracking(); await supabase.auth.signOut(); await kvDel('auth-cache'); set({ user: null, orgs: [], people: [] }); useStore.getState().set({ role: 'superadmin' }) },
+  signOut: async () => { await stopTracking(); await endThisSession(); await kvDel('auth-cache'); set({ user: null, orgs: [], people: [] }); useStore.getState().set({ role: 'superadmin' }) },
+  signOutEverywhere: async () => { // for a lost phone, or someone who should no longer be signed in
+    const { error } = await supabase.auth.signOut({ scope: 'global' })
+    if (error) return isNetworkError(error) ? 'No connection. Try again when you are online.' : error.message
+    await stopTracking(); await kvDel('auth-cache'); set({ user: null, orgs: [], people: [] }); useStore.getState().set({ role: 'superadmin' }); return null
+  },
   api: async (action, body) => {
     const { data: s } = await supabase.auth.getSession()
     if (!s.session) return { error: 'You are not signed in. Sign in again, then try again.' }

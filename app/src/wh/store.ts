@@ -154,7 +154,11 @@ export function useWhOrg() {
 }
 export function useWhLoad(everyMs = 30000) {
   const org = useWhOrg(); const load = useWh((s) => s.load)
-  useEffect(() => { if (!org) return; void load(org); const id = setInterval(() => void load(org), everyMs); return () => clearInterval(id) }, [org, load, everyMs])
+  useEffect(() => {
+    if (!org) return; void load(org); const id = setInterval(() => void load(org), everyMs)
+    const back = () => { if (document.visibilityState === 'visible') void load(org) } // others on the same account may have made changes
+    document.addEventListener('visibilitychange', back); return () => { clearInterval(id); document.removeEventListener('visibilitychange', back) }
+  }, [org, load, everyMs])
 }
 
 export const friendly = (m: string) => (/Failed to fetch|NetworkError|network|Load failed/i.test(m) ? 'No connection. Nothing was saved, so you can safely try again when you are online.' : m)

@@ -73,6 +73,8 @@ You can scan with the phone camera, with a Bluetooth or USB scanner that types i
 1. Press **Start camera** and point it at the label.
 2. When you have finished, press the red **Stop camera** button.
 
+**Getting the camera to read a code.** Put the code inside the box. The camera tries close-ups by itself, and if nothing reads after a few seconds it zooms in step by step and shows tips. To zoom yourself, use **−** and **+**, the slider, or pinch the picture; the camera then stays where you put it. Press *Let the camera zoom by itself* to hand it back. Where the phone supports it, you can tap the picture to refocus and use the torch button. If a code still will not read, type it instead.
+
 | Sound | Meaning |
 |---|---|
 | **One short high beep** | The scan worked. |
@@ -101,13 +103,23 @@ Every scan is saved in a shared scan log.
 For products carrying a QR label, such as curtains.
 
 ### Set up before the first job (client administrator)
-1. **Locations.** Open **Curtains → Locations** and choose your CSV file. The columns are `Hospital, Code, Floor, Ward, Bay`. A template is provided. Importing again is safe: only new rows are added.
+1. **Set up wards and bays.** Open **Curtains → Locations** and press **Set up wards**. Add the hospital, then press **Add ward**: choose the floor, name the ward and say how many bays it has. In each ward, **+ Bays** adds more, **Rename** changes its name or floor, and the small cross removes an empty bay. A bay or ward with a curtain in it cannot be removed, and a hospital with curtain records is kept. Press **Finish set-up** when done. You can still add many bays at once under *Import or export a list (CSV)* with the columns `Hospital, Code, Floor, Ward, Bay`.
 2. **Create labels.** Open **Curtains → Register labels** and press *Generate QR codes*.
    - Enter the product code and name, and how many labels you need (up to 50,000).
    - Check the code format, and press *Save format* if you changed it.
    - Choose **Yes, register them**, so fitters can use the labels straight away.
    - Print the sheet, or download the CSV for your label printer. Printing is done from a computer.
 3. **Change-due time.** Set *Change due after (days)*. The default is 7.
+
+### The ward chart (fitters)
+**Curtains → Locations** draws each floor as a plan: wards are rooms along a main corridor, and each box in a room is a bay. Green is up to date, amber needs changing within 2 days, red is overdue and a dashed box is empty. (The Dashboard's *Due in 30 days* figure uses a longer period.)
+
+- **Hang a curtain:** tap an empty bay, then scan the curtain. Or scan the curtain first with **Scan any curtain** and tap the bay it goes in.
+- **Take one down:** tap the bay, press **Take down or swap**, choose the reason, then scan the curtain that is hanging there. A different curtain is refused.
+- **Swap:** straight after taking one down, scan the replacement, or close to leave the bay empty.
+- **Find one:** scan any hanging curtain to open its bay.
+
+You need the permission for installing or taking down to do either. One bay holds one curtain. You can also use the **Install** and **Take down** screens below.
 
 ### Installing a new curtain (fitter)
 1. Open **Install**.
@@ -132,7 +144,7 @@ To take down several curtains at once, choose *By location*, tick what is coming
 |---|---|
 | *is not registered* | The label has not been registered. Ask your administrator to register it. |
 | *is already installed at…* | It is already fitted somewhere. Check you scanned the right label. |
-| *already has … Take it down first* | That bay already has a curtain. Use Take down to swap it. |
+| *already has … Take it down first* | That bay already has a curtain. Take it down first. |
 | *was taken down. Register it again* | It came down earlier. Register it again once it is back in stock. |
 | *saved on this phone* | You are offline. It will be sent automatically. |
 
@@ -321,6 +333,8 @@ You will be asked to confirm before anything is switched off or removed.
 | Cannot pick a place in Shipments | The site has not been added. Ask support. |
 
 **Before you sign out,** check nothing is waiting to send.
+
+**Sharing an account.** Several people can use the same username and password at the same time. **Sign out** ends only the phone or computer in your hand. **My account → Sign out on every device** ends them all, for example after a lost phone. Screens pick up other people's curtain scans within about 10 seconds. History shows the account's name, so people sharing one account cannot be told apart; give each person their own account if you need to know who did what.
 
 For anything else: **surya@circai.co.uk**
 

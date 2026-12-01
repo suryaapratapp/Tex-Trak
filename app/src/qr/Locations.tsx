@@ -1,29 +1,98 @@
-import { useRef, useState } from 'react'
-import { ChevronDown, ChevronUp, Download, Upload } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Building2, Download, LayoutGrid, Pencil, Plus, Trash2, Upload, X } from 'lucide-react'
 import { Page } from '../components/ui'
-import { btnGhost, Notice, Section, useFlash } from './ui'
-import { useQr } from './store'
+import { ask } from '../components/Confirm'
+import { hasFeature } from '../sim/registry'
+import { useStore } from '../store'
+import { btnGhost, btnPrimary, Notice, ScanField, Section, useFlash } from './ui'
+import { fmtDateTime, inBay, normalise, REASONS, sortFloors, useQr, type Loc } from './store'
+import { bayState, WardPlan } from './WardPlan'
+import { BaySheet } from './BaySheet'
+import { LayoutSheet, type LayoutForm } from './LayoutForms'
 
 const parseCsv = (t: string) => { const lines = t.split(/\r?\n/).filter((l) => l.trim()); if (!lines.length) return []; const split = (l: string) => l.split(',').map((c) => c.replace(/^"|"$/g, '').trim()); const head = split(lines[0]).map((h) => h.toLowerCase()); const col = (n: string) => head.findIndex((h) => h.startsWith(n))
   const [h, c, f, w, b] = [col('hospital'), col('code'), col('floor'), col('ward'), col('bay')]; if (h < 0 || w < 0 || b < 0) return null
   return lines.slice(1).map(split).filter((r) => r[h] && r[w] && r[b]).map((r) => ({ hospital: r[h], code: c >= 0 ? r[c] : undefined, floor: f >= 0 ? r[f] : undefined, ward: r[w], bay: r[b] })) }
+const download = (name: string, text: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = name; a.click() }
+const remembered = (k: string) => { try { return localStorage.getItem(k) ?? '' } catch { return '' } }
+const remember = (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* private window: the choice is just not kept */ } }
 
 export default function Locations() {
-  const { hospitals, locs, products, importLocations } = useQr(); const [open, setOpen] = useState<string | null>(null); const file = useRef<HTMLInputElement>(null); const { flash, ok, err, clear } = useFlash()
-  const download = (name: string, text: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = name; a.click() }
-  const onFile = async (f?: File) => { if (!f) return; const rows = parseCsv(await f.text()); if (!rows) return err('The file needs Hospital, Ward and Bay columns.'); const r = await importLocations(rows); if (r.error) return err(r.error); ok(r.added ? `${r.added} new locations added${r.hospitals ? `, ${r.hospitals} new hospital${r.hospitals > 1 ? 's' : ''}` : ''}.` : 'Nothing new: every row was already on the system.') }
-  const bayCount = (h: string) => locs.filter((l) => l.hospitalId === h).length
+  const st = useQr(); const { hospitals, locs, products, history, org } = st
+  const role = useStore((s) => s.role); const manage = hasFeature(role, 'qrlocations'); const canHang = hasFeature(role, 'qrinstall'); const canTakeDown = hasFeature(role, 'qrtakedown')
+  const [hid, setHid] = useState(() => remembered(`qr-hospital:${org}`)); const [floorPick, setFloor] = useState(''); const [editing, setEditing] = useState(false)
+  const [open, setOpen] = useState<string | null>(null); const [form, setForm] = useState<LayoutForm | null>(null); const [holding, setHolding] = useState<string | null>(null); const [highlight, setHighlight] = useState<string | null>(null)
+  const { flash, ok, err, clear } = useFlash(); const file = useRef<HTMLInputElement>(null); const plan = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (!highlight) return; const t = setTimeout(() => setHighlight(null), 6000); return () => clearTimeout(t) }, [highlight])
+
+  const hospital = hospitals.find((h) => h.id === hid) ?? hospitals[0]
+  const mine = hospital ? locs.filter((l) => l.hospitalId === hospital.id) : []
+  const floors = sortFloors([...new Set(mine.map((l) => l.floor))]); const floor = floors.includes(floorPick) ? floorPick : floors[0] ?? ''
+  const pickHospital = (id: string) => { setHid(id); setFloor(''); remember(`qr-hospital:${org}`, id) }
+  const states = mine.map((l) => bayState(inBay(products, l))); const count = (s: string) => states.filter((x) => x === s).length
+  const openLoc = locs.find((l) => l.id === open)
+
+  /** Start from the label in your hand: find where a hanging curtain is, or pick up a stock curtain to place on the chart. */
+  const find = (raw: string) => {
+    const code = normalise(raw); const p = useQr.getState().products[code]; setHolding(null); setHighlight(null)
+    if (!p) return err(`${code} is not registered. Register the label first.`)
+    if (p.status === 'in_use') {
+      const l = locs.find((x) => x.hospitalId === p.place?.hospitalId && x.floor === (p.place?.floor ?? '') && x.ward === p.place?.ward && x.bay === p.place?.bay)
+      if (!l) return err(`${code} is recorded as hanging somewhere that is no longer on the chart. Take it down from the Take down page.`)
+      pickHospital(l.hospitalId); setFloor(l.floor); setHighlight(l.id); setOpen(l.id); return clear()
+    }
+    if (p.status !== 'registered') return err(p.status === 'removed' ? `${code} was taken down. Register it again once it is back in stock.` : `${code} has been retired.`)
+    if (!canHang) return err('Your account cannot hang curtains.')
+    setHolding(code); ok(`${code} is ready to hang. Tap its bay on the chart.`); plan.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+  const remove = async (what: string, fn: 'qr_remove_bays' | 'qr_remove_hospital', args: Record<string, unknown>) => {
+    if (!(await ask(`Remove ${what}?`, 'Remove'))) return
+    const r = await st.layout(fn, args); if (r.ok) ok(r.message); else err(r.message)
+  }
+  const onFile = async (f?: File) => { if (!f) return; const rows = parseCsv(await f.text()); if (!rows) return err('The file needs Hospital, Ward and Bay columns.'); const r = await st.importLocations(rows); if (r.error) return err(r.error); ok(r.added ? `${r.added} new bays added${r.hospitals ? `, ${r.hospitals} new hospital${r.hospitals > 1 ? 's' : ''}` : ''}.` : 'Nothing new: every row was already on the system.') }
+  const exportCsv = () => download('locations.csv', 'Hospital,Code,Floor,Ward,Bay\n' + locs.map((l) => { const h = hospitals.find((x) => x.id === l.hospitalId)!; return [h.name, h.code, l.floor, l.ward, l.bay].join(',') }).join('\n'))
+  const recent = history.filter((h) => h.hospitalId === hospital?.id).slice(0, 12)
+
+  const importBox = (
+    <details className="card p-5"><summary className="cursor-pointer text-[15px] font-bold text-stone-800">Import or export a list (CSV)</summary>
+      <p className="mt-3 text-[14px] text-stone-500">Columns needed: <b>Hospital</b>, <b>Floor</b>, <b>Ward</b>, <b>Bay</b> (an optional <b>Code</b> column sets the hospital&rsquo;s short code). Only new bays are added.</p>
+      <div className="mt-3 grid gap-3 sm:grid-cols-3"><input ref={file} type="file" accept=".csv,text/csv" hidden onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = '' }} />
+        {manage && <button onClick={() => file.current?.click()} className={`${btnGhost} flex items-center justify-center gap-2`}><Upload size={16} /> Choose CSV file</button>}
+        {manage && <button onClick={() => download('locations-template.csv', 'Hospital,Code,Floor,Ward,Bay\nExample Hospital,EXH,Ground,Example Ward,Bay 1\n')} className={btnGhost}>Download template</button>}
+        <button onClick={exportCsv} disabled={!locs.length} className={`${btnGhost} flex items-center justify-center gap-2 disabled:opacity-40`}><Download size={16} /> Export CSV</button></div></details>)
+
   return (
-    <Page title="Locations" sub={`${hospitals.length} hospitals · ${locs.length} bays`} right={<button onClick={() => download('locations.csv', 'Hospital,Code,Floor,Ward,Bay\n' + locs.map((l) => { const h = hospitals.find((x) => x.id === l.hospitalId)!; return [h.name, h.code, l.floor, l.ward, l.bay].join(',') }).join('\n'))} className={`${btnGhost} flex items-center gap-2`}><Download size={16} /> Export CSV</button>}>
-      <div className="mx-auto max-w-[1000px] space-y-6">
-        <Section title="Import a location list" sub={<>Upload Synergy&rsquo;s CSV for a hospital. Columns needed: <b>Hospital</b>, <b>Floor</b>, <b>Ward</b>, <b>Bay</b> (an optional <b>Code</b> column sets the hospital&rsquo;s short code). Existing locations are left untouched; only new ones are added.</>}>
-          <div className="grid gap-3 sm:grid-cols-2"><input ref={file} type="file" accept=".csv,text/csv" hidden onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = '' }} />
-            <button onClick={() => file.current?.click()} className="flex items-center justify-center gap-2 rounded-2xl bg-cyan-600 py-3.5 text-[15px] font-bold text-white hover:bg-cyan-700"><Upload size={17} /> Choose CSV file</button>
-            <button onClick={() => download('locations-template.csv', 'Hospital,Code,Floor,Ward,Bay\nQueen Mary Hospital,QMH,Ground,Emergency Ward,Bay E1\nQueen Mary Hospital,QMH,Level 1,Surgical Ward,Bay S1\n')} className={btnGhost}>Download template</button></div>
-          {flash && <div className="mt-4"><Notice kind={flash.kind} onClose={clear}>{flash.text}</Notice></div>}</Section>
-        <Section title="Current locations"><div className="space-y-3">{hospitals.map((h) => { const mine = locs.filter((l) => l.hospitalId === h.id); const floors = [...new Set(mine.map((l) => l.floor))]; const isOpen = open === h.id; return (
-          <div key={h.id} className="rounded-2xl border border-stone-100"><button onClick={() => setOpen(isOpen ? null : h.id)} className="flex w-full items-center justify-between px-5 py-4 text-left"><span><span className="block text-[17px] font-extrabold text-stone-900">{h.name}</span><span className="text-[14px] text-stone-500">{floors.length} floors · {bayCount(h.id)} bays</span></span>{isOpen ? <ChevronUp size={19} className="text-stone-400" /> : <ChevronDown size={19} className="text-stone-400" />}</button>
-            {isOpen && <div className="space-y-4 border-t border-stone-100 px-5 py-4">{floors.map((f) => <div key={f}><div className="mb-2 text-[12.5px] font-extrabold uppercase tracking-wider text-stone-400">{f}</div>{[...new Set(mine.filter((l) => l.floor === f).map((l) => l.ward))].map((w) => <div key={w} className="mb-2"><div className="mb-1.5 text-[14.5px] font-bold text-stone-800">{w}</div><div className="flex flex-wrap gap-2">{mine.filter((l) => l.floor === f && l.ward === w).map((l) => { const used = Object.values(products).some((p) => p.status === 'in_use' && p.place?.hospitalId === h.id && p.place.ward === l.ward && p.place.bay === l.bay); return <span key={l.id} className={`rounded-lg px-3 py-1.5 text-[13px] font-bold ${used ? 'bg-cyan-50 text-cyan-800' : 'bg-stone-100 text-stone-500'}`}>{l.bay}</span> })}</div></div>)}</div>)}</div>}</div>) })}</div></Section>
+    <Page title="Locations" sub="Hang and take down curtains, ward by ward" right={manage && hospitals.length > 0 ? <button onClick={() => { setEditing(!editing); setHolding(null) }} aria-pressed={editing} className={`${editing ? btnPrimary : btnGhost} flex items-center gap-2`}>{editing ? <X size={16} /> : <LayoutGrid size={16} />}{editing ? 'Finish set-up' : 'Set up wards'}</button> : undefined}>
+      <div className="space-y-5">
+        {flash && <Notice kind={flash.kind} onClose={clear}>{flash.text}</Notice>}
+        {!hospital ? (
+          <Section><div className="mx-auto max-w-md py-8 text-center"><Building2 className="mx-auto text-stone-300" size={40} /><h2 className="mt-3 text-[19px] font-extrabold text-stone-900">No hospitals yet</h2>
+            <p className="mt-2 text-[14.5px] text-stone-500">{manage ? 'Add a hospital, then its wards and bays. You can then hang curtains by scanning them.' : 'Your administrator sets up hospitals, wards and bays.'}</p>
+            {manage && <button onClick={() => setForm({ kind: 'hospital' })} className={`${btnPrimary} mt-5 inline-flex items-center gap-2`}><Plus size={18} />Add your first hospital</button>}</div></Section>
+        ) : <>
+          <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Hospital">{hospitals.map((h) => <button key={h.id} role="tab" aria-selected={h.id === hospital.id} onClick={() => pickHospital(h.id)} className={`min-h-[48px] shrink-0 rounded-2xl px-4 text-[15px] font-bold ${h.id === hospital.id ? 'bg-stone-900 text-white' : 'border border-stone-200 bg-white text-stone-700'}`}>{h.name}</button>)}
+            {editing && <button onClick={() => setForm({ kind: 'hospital' })} className="flex min-h-[48px] shrink-0 items-center gap-1.5 rounded-2xl border-2 border-dashed border-cyan-400 px-4 text-[15px] font-bold text-cyan-800"><Plus size={16} />Hospital</button>}</div>
+          {editing && <div className="flex flex-wrap gap-2 text-[14px] font-bold"><button onClick={() => setForm({ kind: 'hospital', hospital })} className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-stone-100 px-3.5 text-stone-700"><Pencil size={14} />Rename {hospital.name}</button><button onClick={() => void remove(hospital.name, 'qr_remove_hospital', { p_id: hospital.id })} className="flex min-h-[44px] items-center gap-1.5 rounded-xl px-3.5 text-rose-600"><Trash2 size={14} />Remove hospital</button></div>}
+
+          {!editing && (canHang || canTakeDown) && <Section><ScanField instant action="Find" label="Scan any curtain: see where it hangs, or place a new one" onScan={find} disabled={!!open || !!form} />
+            {holding && <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-cyan-500 bg-cyan-50 px-4 py-3"><span className="text-[15.5px] font-bold text-cyan-950"><span className="mono">{holding}</span> is ready. Tap its bay below.</span><button onClick={() => { setHolding(null); clear() }} className="text-[14px] font-bold text-cyan-800 underline underline-offset-4">Cancel</button></div>}</Section>}
+
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{([['Bays with a curtain', `${mine.length - count('empty')} of ${mine.length}`, 'text-stone-900'], ['Empty bays', String(count('empty')), 'text-stone-900'], ['Change soon', String(count('soon')), 'text-amber-600'], ['Overdue', String(count('overdue')), count('overdue') ? 'text-rose-600' : 'text-stone-900']] as const).map(([l, v, c]) => <div key={l} className="card p-4"><div className={`text-[26px] font-extrabold leading-none ${c}`}>{v}</div><div className="mt-1.5 text-[13px] font-bold text-stone-600">{l}</div></div>)}</div>
+
+          <div ref={plan} className="grid scroll-mt-3 items-start gap-5 2xl:grid-cols-[1fr_320px]">
+            <div className="card min-w-0 p-3">
+              {floors.length > 0 && <div className="mb-3 flex gap-1.5 overflow-x-auto" role="tablist" aria-label="Floor">{floors.map((f) => { const bad = mine.filter((l) => l.floor === f && bayState(inBay(products, l)) === 'overdue').length; return <button key={f} role="tab" aria-selected={f === floor} onClick={() => setFloor(f)} className={`flex min-h-[44px] shrink-0 items-center gap-2 rounded-full px-4 text-[14px] font-bold ${f === floor ? 'bg-cyan-600 text-white' : 'bg-stone-100 text-stone-700'}`}>{f}{bad > 0 && <span className="rounded-full bg-rose-600 px-1.5 text-[11.5px] text-white" aria-label={`${bad} overdue`}>{bad}</span>}</button> })}</div>}
+              {floors.length === 0 && !editing ? <div className="px-4 py-10 text-center"><p className="text-[14.5px] text-stone-500">{hospital.name} has no wards yet.</p>{manage && <button onClick={() => { setEditing(true); setForm({ kind: 'ward', hospitalId: hospital.id, floor: '' }) }} className={`${btnPrimary} mt-4 inline-flex items-center gap-2`}><Plus size={17} />Add the first ward</button>}</div>
+                : <WardPlan locs={mine.filter((l) => l.floor === floor)} products={products} highlight={highlight} holding={holding} onBay={(l: Loc) => { if (!editing) { setOpen(l.id); clear() } }}
+                  edit={editing ? { addWard: () => setForm({ kind: 'ward', hospitalId: hospital.id, floor }), addBays: (w) => setForm({ kind: 'ward', hospitalId: hospital.id, floor, ward: w }), rename: (w) => setForm({ kind: 'rename', hospitalId: hospital.id, floor, ward: w }), removeWard: (w) => void remove(`${w} and all its bays`, 'qr_remove_bays', { p_hospital: hospital.id, p_floor: floor, p_ward: w, p_bay: null }), removeBay: (l) => void remove(`bay ${l.bay} from ${l.ward}`, 'qr_remove_bays', { p_hospital: l.hospitalId, p_floor: l.floor, p_ward: l.ward, p_bay: l.bay }) } : undefined} />}
+            </div>
+            <div className="card overflow-hidden"><div className="border-b border-stone-100 px-5 py-3.5 text-[16px] font-extrabold text-stone-900">Latest at {hospital.name}</div>
+              <ul className="divide-y divide-stone-100">{recent.length === 0 && <li className="p-5 text-[14px] text-stone-400">Nothing hung or taken down here yet.</li>}{recent.map((h) => <li key={h.id} className="px-5 py-3 text-[14px]"><div><b className="mono">{h.code}</b> {h.type === 'installed' ? 'hung' : h.type === 'removed' ? `taken down${h.reason ? ` (${REASONS.find((r) => r.value === h.reason)?.label.toLowerCase()})` : ''}` : h.type}</div><div className="text-[12.5px] text-stone-500">{h.where ? `${h.where} · ` : ''}{fmtDateTime(h.ts)} · {h.by}</div></li>)}</ul></div>
+          </div>
+        </>}
+        {importBox}
       </div>
+      {openLoc && !editing && <BaySheet key={openLoc.id} loc={openLoc} hospital={hospitals.find((h) => h.id === openLoc.hospitalId)?.name ?? ''} holding={holding} canHang={canHang} canTakeDown={canTakeDown} onHung={() => setHolding(null)} onClose={() => setOpen(null)} />}
+      {form && <LayoutSheet form={form} onClose={() => setForm(null)} onSaved={(r) => { ok(r.message); if (form.kind === 'hospital' && r.id) { pickHospital(r.id); setEditing(true) } else if (r.floor) setFloor(r.floor) }} />}
     </Page>)
 }

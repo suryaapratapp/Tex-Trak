@@ -65,6 +65,8 @@ interface S {
   takeDown: (code: string, reason: Reason, notes?: string) => Promise<Result & { place?: Place; queued?: boolean }>
   retire: (code: string, notes?: string) => Promise<Result & { queued?: boolean }>
   importLocations: (rows: { hospital: string; code?: string; floor?: string; ward: string; bay: string }[]) => Promise<{ added: number; hospitals: number; error?: string }>
+  /** Changes to hospitals, wards and bays. They need a connection, so two phones never edit different copies. */
+  layout: (fn: 'qr_save_hospital' | 'qr_add_bays' | 'qr_edit_ward' | 'qr_remove_bays' | 'qr_remove_hospital', args: Record<string, unknown>) => Promise<Result & { id?: string }>
   setFormat: (f: CodeFormat) => Promise<Result>
   generate: (productCode: string, name: string, count: number, register: boolean, dueDays?: number) => Promise<{ batch?: Batch; error?: string }>
 }
@@ -164,6 +166,7 @@ export const useQr = create<S>((set, get) => {
     install: async (code, place, opts) => {
       const st = get(); const c = normalise(code); const p = st.products[c]; const hosp = st.hospitals.find((h) => h.id === place.hospitalId)
       if (!hosp) return { ok: false, message: 'Choose the hospital first.' }
+      if (!place.ward || !place.bay) return { ok: false, message: 'Choose the ward and bay.' }
       const text = `${c} installed at ${placeText(st, place)}`; const online = useNet.getState().online
       if (!p) {
         if (online) { const { data, error } = await supabase.rpc('qr_install', { p_org: st.org, p_code: c, p_hospital: place.hospitalId, p_floor: place.floor ?? null, p_ward: place.ward ?? null, p_bay: place.bay ?? null, p_replaces: opts?.replaces ?? null, p_op: uid() }); if (error) return isNetworkError(error) ? { ok: false, message: 'No connection, and this phone does not know that code yet.' } : rpcErr(error); if (data.ok) await get().load(st.org); return data as Result }
@@ -173,7 +176,7 @@ export const useQr = create<S>((set, get) => {
       if (p.status === 'in_use') return { ok: false, message: `${c} is already installed at ${placeText(st, p.place)}.` }
       if (p.status === 'retired') return { ok: false, message: `${c} has been retired and cannot be installed.` }
       if (p.status === 'removed') return { ok: false, message: `${c} was taken down. Register it again once it is back in stock.` }
-      if (place.bay && !opts?.replaces) { const taken = Object.values(st.products).find((x) => x.status === 'in_use' && x.place?.hospitalId === place.hospitalId && x.place.floor === place.floor && x.place.ward === place.ward && x.place.bay === place.bay); if (taken) return { ok: false, message: `${place.bay} already has ${taken.code}. Take it down first, or use Take down to swap it.` } }
+      { const taken = Object.values(st.products).find((x) => x.status === 'in_use' && x.place?.hospitalId === place.hospitalId && x.place.floor === place.floor && x.place.ward === place.ward && x.place.bay === place.bay); if (taken) return { ok: false, message: `${place.bay} already has ${taken.code}. Take it down first.` } }
       push({ id: uid(), org: st.org, kind: 'install', at: Date.now(), code: c, args: { code: c, hospital: place.hospitalId, floor: place.floor, ward: place.ward, bay: place.bay, replaces: opts?.replaces }, text, state: 'pending' })
       return { ok: true, message: text, queued: !online }
     },
@@ -194,6 +197,11 @@ export const useQr = create<S>((set, get) => {
       push({ id: uid(), org: st.org, kind: 'retire', at: Date.now(), code: c, args: { notes }, text: `${c} retired`, state: 'pending' }); return { ok: true, message: `${c} retired`, queued: !useNet.getState().online }
     },
     importLocations: async (rows) => { if (!useNet.getState().online) return { added: 0, hospitals: 0, error: needsNet }; const { data, error } = await supabase.rpc('qr_import_locations', { p_org: get().org, p_rows: rows }); if (error) return { added: 0, hospitals: 0, error: error.message }; await get().load(get().org); return data },
+    layout: async (fn, args) => {
+      if (!useNet.getState().online) return { ok: false, message: needsNet }
+      const { data, error } = await supabase.rpc(fn, { p_org: get().org, ...args }); if (error) return rpcErr(error)
+      await get().load(get().org); return data as Result & { id?: string }
+    },
     setFormat: async (f) => { if (!useNet.getState().online) return { ok: false, message: needsNet }; const { data, error } = await supabase.rpc('qr_set_format', { p_org: get().org, p_prefix: f.prefix, p_letters: f.letters, p_digits: f.digits }); if (error) return rpcErr(error); await get().load(get().org); return { ok: data.ok, message: data.message ?? '' } },
     generate: async (productCode, name, count, register, dueDays = DEFAULT_DUE_DAYS) => {
       if (!useNet.getState().online) return { error: needsNet }
@@ -220,10 +228,23 @@ export function useQrOrg() {
   return role !== 'superadmin' ? role : qrOrg || orgs.find((o) => o.id === 'synergy')?.id || orgs[0]?.id || ''
 }
 /** Loads the curtain data for the current client and refreshes it while a page is open. */
-export function useQrLoad(everyMs = 30000) {
+export function useQrLoad(everyMs = 10000) {
   const org = useQrOrg(); const load = useQr((s) => s.load)
-  useEffect(() => { if (!org) return; void load(org); const id = setInterval(() => void load(org), everyMs); return () => clearInterval(id) }, [org, load, everyMs])
+  useEffect(() => {
+    if (!org) return; void load(org); const id = setInterval(() => { if (document.visibilityState === 'visible') void load(org) }, everyMs)
+    const back = () => { if (document.visibilityState === 'visible') void load(org) } // others may have scanned while this screen was away
+    document.addEventListener('visibilitychange', back); window.addEventListener('focus', back)
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', back); window.removeEventListener('focus', back) }
+  }, [org, load, everyMs])
 }
+
+const byName = (a: string, b: string) => a.localeCompare(b, 'en-GB', { numeric: true, sensitivity: 'base' })
+/** Basement, Ground, Level 1, Level 2 … and any other floor names after them. */
+const floorRank = (f: string) => { const t = f.toLowerCase(); if (/basement|lower/.test(t)) return -1; if (/ground/.test(t)) return 0; const n = t.match(/\d+/); return n ? +n[0] : 999 }
+export const sortFloors = (f: string[]) => [...f].sort((a, b) => floorRank(a) - floorRank(b) || byName(a, b))
+export const sortNames = (n: string[]) => [...n].sort(byName)
+/** The curtain hanging in a bay, if any. */
+export const inBay = (products: Record<string, Product>, l: Loc) => Object.values(products).find((p) => p.status === 'in_use' && p.place?.hospitalId === l.hospitalId && (p.place.floor ?? '') === l.floor && p.place.ward === l.ward && p.place.bay === l.bay)
 
 export const placeText = (s: { hospitals: Hospital[] }, p?: Place) => (p ? [s.hospitals.find((h) => h.id === p.hospitalId)?.name, p.floor, p.ward, p.bay].filter(Boolean).join(' · ') : 'Not installed')
 export const daysLeft = (p: Product) => (p.dueAt ? Math.ceil((p.dueAt - Date.now()) / DAY) : null)

@@ -58,13 +58,23 @@ If you forget your PIN, choose *Forgot your PIN? Sign in again*. You need intern
 ## 4. Curtains (QR) for Synergy
 
 ### Before the first job (client admin)
-1. **Locations.** Curtains → Locations → *Choose CSV file*. Columns: `Hospital, Code, Floor, Ward, Bay` (a template is provided). Re-importing is safe: only new rows are added.
+1. **Set up wards and bays.** Open **Curtains → Locations** and press **Set up wards**. Add the hospital, then press **Add ward**: choose the floor, name the ward and say how many bays it has. In each ward, **+ Bays** adds more, **Rename** changes its name or floor, and the small cross removes an empty bay. A bay or ward with a curtain in it cannot be removed, and a hospital with curtain records is kept. Press **Finish set-up** when done. You can still add many bays at once under *Import or export a list (CSV)* with the columns `Hospital, Code, Floor, Ward, Bay`.
 2. **Generate labels.** Curtains → Register labels → *Generate QR codes*.
    - Product code and name, how many (up to 50,000).
    - Check the code format (prefix, letters, digits). Press *Save format* if you changed it.
    - Choose **Yes, register them** so fitters can use the labels straight away.
    - Print a sheet (28 × 34 mm labels) or download the CSV for a label printer. Printing is done from a computer.
 3. **Change-due time.** In *Register labels* or in the generator, set *Change due after (days)*. The default is 7.
+
+### The ward chart (fitters)
+**Curtains → Locations** draws each floor as a plan: wards are rooms along a main corridor, and each box in a room is a bay. Green is up to date, amber needs changing within 2 days, red is overdue and a dashed box is empty. (The Dashboard's *Due in 30 days* figure uses a longer period.)
+
+- **Hang a curtain:** tap an empty bay, then scan the curtain. Or scan the curtain first with **Scan any curtain** and tap the bay it goes in.
+- **Take one down:** tap the bay, press **Take down or swap**, choose the reason, then scan the curtain that is hanging there. A different curtain is refused.
+- **Swap:** straight after taking one down, scan the replacement, or close to leave the bay empty.
+- **Find one:** scan any hanging curtain to open its bay.
+
+You need the permission for installing or taking down to do either. One bay holds one curtain. You can also use the **Install** and **Take down** screens below.
 
 ### Fitters: installing a new curtain
 1. Curtains → **Install**.
@@ -84,7 +94,8 @@ Use *Method: By location* to take down several at once: choose a place, tick wha
 |---|---|
 | *is not registered* | The label has not been registered. Ask your admin to register it. |
 | *is already installed at…* | Someone already fitted it. Check the code. |
-| *already has … Take it down first* | That bay has a curtain. Use Take down to swap it. |
+| *already has … Take it down first* | That bay has a curtain. Take it down first. |
+| *Choose the ward and bay* | Every curtain goes into a bay. If you chose one, it may have just been removed from the chart. |
 | *was taken down. Register it again* | It came down earlier. Register it again once it is back in stock. |
 | *saved on this phone* | You are offline. It will send automatically. |
 
@@ -104,6 +115,7 @@ The Android app works offline for Install, Take down and Register.
 - If the server refuses a scan later (for example the curtain was installed elsewhere meanwhile), the strip turns red. Tap it to see why, then *Try again* or *Remove*.
 - **Download the list while you have signal.** Open Install once at the start of the day so the phone has the latest curtains and locations.
 - **Before signing out,** check nothing is waiting to send.
+- **Sharing an account.** Several people can use the same username and password at the same time. **Sign out** ends only the phone or computer in your hand. **My account → Sign out on every device** ends them all, for example after a lost phone. Screens pick up other people's curtain scans within about 10 seconds. History shows the account's name, so people sharing one account cannot be told apart; give each person their own account if you need to know who did what.
 
 Needs a connection: generating labels, importing locations, creating accounts, and changing settings.
 
@@ -163,6 +175,8 @@ Scan station → **Any code**. Scan or type any code and Tex-Trak finds what it 
 | Equipment (`SC-004`) | Holder, battery | Check out / return |
 
 Camera scanning reads QR codes and common barcodes. *Tap-free* logs each code as soon as it is read.
+
+**Getting the camera to read a code.** Put the code inside the box. The camera tries close-ups by itself, and if nothing reads after a few seconds it zooms in step by step and shows tips. To zoom yourself, use **−** and **+**, the slider, or pinch the picture; the camera then stays where you put it. Press *Let the camera zoom by itself* to hand it back. Where the phone supports it, you can tap the picture to refocus and use the torch button. If a code still will not read, type it instead.
 
 Every scan is saved to a shared scan log.
 
