@@ -1,8 +1,6 @@
 import { Pencil, Plus, Trash2, X } from 'lucide-react'
-import { daysLeft, inBay, isOverdue, sortNames, type Loc, type Product } from './store'
+import { daysLeft, inBay, isOverdue, sortNames, SOON_DAYS, type Loc, type Product } from './store'
 
-/** Curtains are changed weekly, so the chart warns two days ahead. */
-export const SOON_DAYS = 2
 export type BayState = 'empty' | 'ok' | 'soon' | 'overdue'
 export const bayState = (p?: Product): BayState => (!p ? 'empty' : isOverdue(p) ? 'overdue' : (daysLeft(p) ?? 99) <= SOON_DAYS ? 'soon' : 'ok')
 export const BAY_STYLE: Record<BayState, { label: string; tile: string; dot: string }> = {

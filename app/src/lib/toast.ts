@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { authDoubt, looksSignedOut } from './sessionGuard'
 
 export type ToastKind = 'ok' | 'error' | 'info'
 export interface ToastItem { id: number; kind: ToastKind; text: string }
@@ -18,4 +19,8 @@ export const useToasts = create<T>((set, get) => ({
 }))
 
 /** Shows a short message at the top right of the screen. */
-export const toast = { ok: (t: string) => useToasts.getState().push('ok', t), error: (t: string) => useToasts.getState().push('error', t), info: (t: string) => useToasts.getState().push('info', t) }
+export const toast = { ok: (t: string) => useToasts.getState().push('ok', t), error: (t: string) => {
+  // "permission denied" means nothing to the person reading it: check the sign-in and say it plainly instead
+  if (looksSignedOut(t)) { authDoubt(); return useToasts.getState().push('error', 'That was not allowed. Checking your sign-in… If this keeps happening, refresh the page.') }
+  useToasts.getState().push('error', t)
+}, info: (t: string) => useToasts.getState().push('info', t) }

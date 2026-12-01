@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Camera, CheckCircle2, CircleAlert, X } from 'lucide-react'
 import { Scanner } from '../components/Scanner'
 import { feedback } from '../lib/offline'
-import { useQr, type Place, type Status, daysLeft, isOverdue, STATUS_LABEL, type Product, inBay, sortFloors, sortNames } from './store'
+import { useQr, type Place, type Status, daysLeft, isOverdue, STATUS_LABEL, type Product, inBay, sortFloors, sortNames, SOON_DAYS } from './store'
 
 export const inputCls = 'h-12 w-full rounded-2xl border border-stone-200 bg-white px-4 text-[15px] text-stone-900 outline-none transition placeholder:text-stone-400 focus:border-cyan-500 focus:ring-4 focus:ring-cyan-100'
 export const btnPrimary = 'rounded-2xl bg-cyan-600 px-5 py-3 text-[15px] font-bold text-white transition hover:bg-cyan-700 disabled:cursor-not-allowed disabled:bg-stone-200 disabled:text-stone-400'
@@ -83,7 +83,7 @@ export function LocationPicker({ value, onChange, required = true, showUse = fal
 
 const ST: Record<Status | 'overdue', string> = { in_use: 'bg-blue-50 text-blue-700', registered: 'bg-emerald-50 text-emerald-700', removed: 'bg-amber-50 text-amber-800', retired: 'bg-stone-100 text-stone-600', overdue: 'bg-rose-50 text-rose-700' }
 export const StatusChip = ({ p }: { p: Product }) => { const k = isOverdue(p) ? 'overdue' : p.status; return <span className={`inline-flex rounded-full px-3 py-1 text-[12.5px] font-bold ${ST[k]}`}>{k === 'overdue' ? 'Overdue' : STATUS_LABEL[p.status]}</span> }
-export const DaysChip = ({ p }: { p: Product }) => { const d = daysLeft(p); if (d == null) return null; const c = d < 0 ? 'bg-rose-50 text-rose-700' : d <= 30 ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-700'; return <span className={`inline-flex rounded-full px-3 py-1 text-[12.5px] font-bold ${c}`}>{d < 0 ? `${-d} days overdue` : `${d} days left`}</span> }
+export const DaysChip = ({ p }: { p: Product }) => { const d = daysLeft(p); if (d == null) return null; const c = d < 0 ? 'bg-rose-50 text-rose-700' : d <= SOON_DAYS ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-700'; return <span className={`inline-flex rounded-full px-3 py-1 text-[12.5px] font-bold ${c}`}>{d < 0 ? `${-d} days overdue` : `${d} days left`}</span> }
 
 export function useFlash() {
   const [m, setM] = useState<{ kind: 'ok' | 'error' | 'info'; text: string } | null>(null)

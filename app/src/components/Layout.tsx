@@ -61,7 +61,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const open = alertsFor(role).filter((a) => a.t <= t && a.sev !== 'info' && a.sev !== 'low').length
   useEffect(() => { let last = performance.now(); const id = setInterval(() => { const n = performance.now(); tick(n - last); last = n }, 100); return () => clearInterval(id) }, [tick])
   useEffect(() => { const f = () => set({ page: location.hash.slice(1) || 'command' }); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [set])
-  useEffect(() => { const ok = allowedPages(role); if (!ok.includes(page)) go(ok.includes('command') ? 'command' : ok[0] ?? 'help') }, [role, page, mode])
+  useEffect(() => { const ok = allowedPages(role); if (!ok.includes(page)) go(ok.includes('command') ? 'command' : ok[0] ?? 'help') }, [role, page, mode, user, orgs])
   const active = page === 'item' ? 'inventory' : page
   const isCust = !isSuper && org?.kind === 'customer'
   const pageTitle = isCust && active === 'shipments' ? 'My deliveries' : GROUPS.flatMap((g) => g.items).find((i) => i.id === active)?.label ?? 'Tex-Trak'

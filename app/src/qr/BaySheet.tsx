@@ -3,6 +3,8 @@ import { CheckCircle2, Repeat2 } from 'lucide-react'
 import { Sheet } from './Sheet'
 import { btnPrimary, DaysChip, Field, inputCls, Notice, ScanField, useFlash } from './ui'
 import { fmtDateTime, inBay, normalise, REASONS, useQr, type Loc, type Reason } from './store'
+import { useStore } from '../store'
+import { hasFeature } from '../sim/registry'
 
 interface Props { loc: Loc; hospital: string; holding: string | null; canHang: boolean; canTakeDown: boolean; onHung: () => void; onClose: () => void }
 
@@ -11,9 +13,13 @@ export function BaySheet({ loc, hospital, holding, canHang, canTakeDown, onHung,
   const st = useQr(); const here = inBay(st.products, loc); const { flash, ok, err, clear } = useFlash()
   const [reason, setReason] = useState<Reason>('expired'); const [note, setNote] = useState(''); const [taking, setTaking] = useState(false)
   const [removed, setRemoved] = useState<string | null>(null) // the curtain just taken down from this bay
+  const [unknown, setUnknown] = useState<string | null>(null); const role = useStore((s) => s.role)
   const place = { hospitalId: loc.hospitalId, floor: loc.floor, ward: loc.ward, bay: loc.bay }
   const queued = (q?: boolean) => (q ? ' · saved on this phone until it has a connection' : '')
+  const registerAndHang = async (code: string) => { const r = await useQr.getState().register([code], {}); if (r.error) return err(r.error); setUnknown(null); await hang(code) }
   const hang = async (code: string) => {
+    setUnknown(null); const c = normalise(code)
+    if (!useQr.getState().products[c] && useQr.getState().loaded && hasFeature(role, 'qrregister')) { clear(); return setUnknown(c) }
     const known = !!useQr.getState().products[normalise(code)]
     const r = await useQr.getState().install(code, place, removed ? { replaces: removed } : undefined); if (!r.ok) return err(r.message)
     // offline with a code this phone has never seen: say it still has to be checked, rather than claim it is up
@@ -52,6 +58,7 @@ export function BaySheet({ loc, hospital, holding, canHang, canTakeDown, onHung,
 
       {!here && removed && <p className="flex items-start gap-2 rounded-2xl bg-amber-50 p-4 text-[15px] font-semibold text-amber-900"><CheckCircle2 size={20} className="mt-0.5 shrink-0" />{removed} is down. Scan the new curtain for this bay, or close to leave it empty.</p>}
       {!here && canHang && <>
+        {unknown && <div className="rounded-2xl bg-amber-50 p-4"><p className="text-[15.5px] font-bold text-amber-950"><span className="mono">{unknown}</span> is not registered yet.</p><p className="mt-1 text-[14px] text-amber-900">If the code is right, register it and hang it here.</p><button type="button" onClick={() => void registerAndHang(unknown)} className={`${btnPrimary} mt-3 w-full`}>Register and hang it here</button></div>}
         {holding && !removed && <button type="button" onClick={() => void hang(holding)} className={`${btnPrimary} min-h-[56px] w-full !text-[17px]`}>Hang {holding} here</button>}
         <ScanField instant action="Hang" label={removed ? 'Scan the replacement curtain' : holding ? 'Or scan a different curtain' : 'Scan the curtain you are hanging here'} onScan={(c) => void hang(c)} />
       </>}

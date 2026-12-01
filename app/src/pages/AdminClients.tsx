@@ -4,6 +4,7 @@ import { CheckCircle2, Eye, Pencil, Plus, X } from 'lucide-react'
 import { Card } from '../components/ui'
 import { useAuth, type Org } from '../lib/auth'
 import { FEATURES, MODULES, featuresOf, type ModuleId } from '../sim/features'
+import { ClientMapSwitch } from '../components/LiveMapSwitch'
 import { totals, NETWORK } from '../sim/registry'
 import { useStore } from '../store'
 import { btnGhost, btnPrimary, Field, inputCls, Notice } from '../qr/ui'
@@ -36,6 +37,7 @@ function OrgCard({ o }: { o: Org }) {
       <div className="grid grid-cols-3 gap-2 px-5 pb-4">{[[users.length, 'accounts'], [t.sites, 'sites'], [o.features.length, 'features']].map(([v, l]) => <div key={l as string} className="rounded-2xl bg-stone-50 p-3"><div className="text-2xl font-extrabold text-stone-900">{v}</div><div className="text-[12px] font-semibold text-stone-500">{l}</div></div>)}</div>
       <div className="border-t border-stone-100 px-5 py-4"><div className="mb-3 text-[12px] font-bold uppercase tracking-wider text-stone-400">Modules this client can use</div>
         <div className="flex flex-wrap gap-2">{(Object.keys(MODULES) as ModuleId[]).map((m) => { const on = moduleOn(m); return <button key={m} onClick={() => flip(m)} title={MODULES[m].blurb} className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13.5px] font-bold transition ${on ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'bg-stone-100 text-stone-400 hover:bg-stone-200'}`}>{on ? <CheckCircle2 size={14} /> : <i className="h-3.5 w-3.5 rounded-full border-2 border-stone-300" />}{MODULES[m].label}</button> })}</div>
+        {o.kind !== 'customer' && <div className="mt-4"><ClientMapSwitch o={o} /></div>}
         <div className="mt-4 flex flex-wrap gap-2"><button onClick={() => { setMore(more === 'features' ? null : 'features'); setDraft(o.features) }} className="rounded-full bg-stone-100 px-4 py-2 text-[13.5px] font-bold text-stone-700 hover:bg-stone-200">Choose individual features</button><button onClick={() => setMore(more === 'team' ? null : 'team')} className="rounded-full bg-stone-100 px-4 py-2 text-[13.5px] font-bold text-stone-700 hover:bg-stone-200">Accounts ({users.length})</button>
           <button onClick={() => { setMore(more === 'details' ? null : 'details'); setDet({ name: o.name, tagline: o.tagline ?? '' }) }} className="flex items-center gap-2 rounded-full bg-stone-100 px-4 py-2 text-[13.5px] font-bold text-stone-700 hover:bg-stone-200"><Pencil size={15} /> Edit details</button>
           <button onClick={() => setRole(o.id)} className="flex items-center gap-2 rounded-full border border-stone-200 bg-white px-4 py-2 text-[13.5px] font-bold text-stone-700 hover:bg-stone-50"><Eye size={15} /> Preview what they see</button></div>

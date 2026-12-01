@@ -9,18 +9,17 @@ import { fmtDateTime, inBay, normalise, REASONS, sortFloors, useQr, type Loc } f
 import { bayState, WardPlan } from './WardPlan'
 import { BaySheet } from './BaySheet'
 import { LayoutSheet, type LayoutForm } from './LayoutForms'
+import { rememberHospital, rememberedHospital } from './remember'
 
 const parseCsv = (t: string) => { const lines = t.split(/\r?\n/).filter((l) => l.trim()); if (!lines.length) return []; const split = (l: string) => l.split(',').map((c) => c.replace(/^"|"$/g, '').trim()); const head = split(lines[0]).map((h) => h.toLowerCase()); const col = (n: string) => head.findIndex((h) => h.startsWith(n))
   const [h, c, f, w, b] = [col('hospital'), col('code'), col('floor'), col('ward'), col('bay')]; if (h < 0 || w < 0 || b < 0) return null
   return lines.slice(1).map(split).filter((r) => r[h] && r[w] && r[b]).map((r) => ({ hospital: r[h], code: c >= 0 ? r[c] : undefined, floor: f >= 0 ? r[f] : undefined, ward: r[w], bay: r[b] })) }
 const download = (name: string, text: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = name; a.click() }
-const remembered = (k: string) => { try { return localStorage.getItem(k) ?? '' } catch { return '' } }
-const remember = (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* private window: the choice is just not kept */ } }
 
 export default function Locations() {
   const st = useQr(); const { hospitals, locs, products, history, org } = st
   const role = useStore((s) => s.role); const manage = hasFeature(role, 'qrlocations'); const canHang = hasFeature(role, 'qrinstall'); const canTakeDown = hasFeature(role, 'qrtakedown')
-  const [hid, setHid] = useState(() => remembered(`qr-hospital:${org}`)); const [floorPick, setFloor] = useState(''); const [editing, setEditing] = useState(false)
+  const [hid, setHid] = useState(() => rememberedHospital(org)); const [floorPick, setFloor] = useState(''); const [editing, setEditing] = useState(false)
   const [open, setOpen] = useState<string | null>(null); const [form, setForm] = useState<LayoutForm | null>(null); const [holding, setHolding] = useState<string | null>(null); const [highlight, setHighlight] = useState<string | null>(null)
   const { flash, ok, err, clear } = useFlash(); const file = useRef<HTMLInputElement>(null); const plan = useRef<HTMLDivElement>(null)
   useEffect(() => { if (!highlight) return; const t = setTimeout(() => setHighlight(null), 6000); return () => clearTimeout(t) }, [highlight])
@@ -28,7 +27,7 @@ export default function Locations() {
   const hospital = hospitals.find((h) => h.id === hid) ?? hospitals[0]
   const mine = hospital ? locs.filter((l) => l.hospitalId === hospital.id) : []
   const floors = sortFloors([...new Set(mine.map((l) => l.floor))]); const floor = floors.includes(floorPick) ? floorPick : floors[0] ?? ''
-  const pickHospital = (id: string) => { setHid(id); setFloor(''); remember(`qr-hospital:${org}`, id) }
+  const pickHospital = (id: string) => { setHid(id); setFloor(''); rememberHospital(org, id) }
   const states = mine.map((l) => bayState(inBay(products, l))); const count = (s: string) => states.filter((x) => x === s).length
   const openLoc = locs.find((l) => l.id === open)
 

@@ -112,7 +112,7 @@ For products carrying a QR label, such as curtains.
 3. **Change-due time.** Set *Change due after (days)*. The default is 7.
 
 ### The ward chart (fitters)
-**Curtains → Locations** draws each floor as a plan: wards are rooms along a main corridor, and each box in a room is a bay. Green is up to date, amber needs changing within 2 days, red is overdue and a dashed box is empty. (The Dashboard's *Due in 30 days* figure uses a longer period.)
+**Curtains → Locations** draws each floor as a plan: wards are rooms along a main corridor, and each box in a room is a bay. Green is up to date, amber needs changing within 2 days, red is overdue and a dashed box is empty.
 
 - **Hang a curtain:** tap an empty bay, then scan the curtain. Or scan the curtain first with **Scan any curtain** and tap the bay it goes in.
 - **Take one down:** tap the bay, press **Take down or swap**, choose the reason, then scan the curtain that is hanging there. A different curtain is refused.
@@ -121,18 +121,22 @@ For products carrying a QR label, such as curtains.
 
 You need the permission for installing or taking down to do either. One bay holds one curtain. You can also use the **Install** and **Take down** screens below.
 
-### Installing a new curtain (fitter)
-1. Open **Install**.
-2. Choose the hospital, floor, ward and bay.
-3. Scan the new curtain's label. You hear a beep and see the result.
+### Fitters: hanging a curtain
+1. Open **Install** (the **Hang** tab).
+2. **Scan the curtain**: press *Scan with camera*, or type the code and press *Next*. If the label is not registered yet and you are allowed to register, press *Register it and carry on*.
+3. **Tap the bay it is going in** on the ward chart. Choose the hospital and floor first if you have more than one. A bay that already has a curtain is refused.
 
-### Replacing an old curtain (fitter)
-1. Open **Take down** and choose *By scan*.
-2. Choose the reason: *Expired*, *Soiled* or *Damaged*. Add a note if useful.
-3. Scan the **old** curtain.
-4. The screen asks for the replacement. Scan the **new** curtain. It is placed in the same position automatically.
+### Fitters: taking down and swapping
+1. Open **Take down**.
+2. **Scan the curtain coming down**, or type its code. If the label cannot be read, find its bay on the **Ward chart**.
+3. Choose the reason (*Expired*, *Soiled* or *Damaged*), add a note if useful, and press **Take down**.
+4. **Scan the replacement**: it goes in the same bay. Or choose *No replacement*.
 
-To take down several curtains at once, choose *By location*, tick what is coming down, then scan each replacement.
+To take down several at once, open *Take down several from one ward*, tick them, choose the reason and take them down.
+
+The tabs at the top of the curtain screens move between **Hang**, **Take down**, **Ward chart** and **Register** (you see the ones your account can use). The Dashboard shows a *Getting started* list until the first curtain is hanging. *Due soon* means within 2 days everywhere.
+
+**Showing or hiding the Live map.** In **Super Admin → Clients**, each client has a **Live map** switch for everyone in it. Under *Accounts*, and on the **Team** page, each person has their own switch. The Super Admin can change any account; a client administrator can change their own staff. Hiding the map removes the screen from the menu and does not change any other access. It applies within about two minutes, or when the person comes back to Tex-Trak. It does not stop phone location recording.
 
 ### Checking the work (client administrator)
 - **Dashboard:** what is installed, overdue and due soon.
@@ -328,6 +332,8 @@ You will be asked to confirm before anything is switched off or removed.
 | Cannot pick a place in Shipments | The site has not been added. Ask support. |
 
 **Before you sign out,** check nothing is waiting to send.
+
+**If you are signed out while working,** for example because someone pressed *Sign out on every device* or your password was reset, Tex-Trak takes you to the sign-in page and says so. It checks when the server refuses a request, every two minutes and when you come back to it. Losing your connection does not sign you out. Curtain scans waiting to be sent stay on the device.
 
 **Sharing an account.** Several people can use the same username and password at the same time. **Sign out** ends only the phone or computer in your hand. **My account → Sign out on every device** ends them all, for example after a lost phone. Screens pick up other people's curtain scans within about 10 seconds. History shows the account's name, so people sharing one account cannot be told apart; give each person their own account if you need to know who did what.
 

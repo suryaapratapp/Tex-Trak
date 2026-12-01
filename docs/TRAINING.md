@@ -67,7 +67,7 @@ If you forget your PIN, choose *Forgot your PIN? Sign in again*. You need intern
 3. **Change-due time.** In *Register labels* or in the generator, set *Change due after (days)*. The default is 7.
 
 ### The ward chart (fitters)
-**Curtains → Locations** draws each floor as a plan: wards are rooms along a main corridor, and each box in a room is a bay. Green is up to date, amber needs changing within 2 days, red is overdue and a dashed box is empty. (The Dashboard's *Due in 30 days* figure uses a longer period.)
+**Curtains → Locations** draws each floor as a plan: wards are rooms along a main corridor, and each box in a room is a bay. Green is up to date, amber needs changing within 2 days, red is overdue and a dashed box is empty.
 
 - **Hang a curtain:** tap an empty bay, then scan the curtain. Or scan the curtain first with **Scan any curtain** and tap the bay it goes in.
 - **Take one down:** tap the bay, press **Take down or swap**, choose the reason, then scan the curtain that is hanging there. A different curtain is refused.
@@ -76,18 +76,20 @@ If you forget your PIN, choose *Forgot your PIN? Sign in again*. You need intern
 
 You need the permission for installing or taking down to do either. One bay holds one curtain. You can also use the **Install** and **Take down** screens below.
 
-### Fitters: installing a new curtain
-1. Curtains → **Install**.
-2. Choose hospital, floor, ward and bay.
-3. Scan the new curtain's label. You hear a beep and see the result.
+### Fitters: hanging a curtain
+1. Open **Install** (the **Hang** tab).
+2. **Scan the curtain**: press *Scan with camera*, or type the code and press *Next*. If the label is not registered yet and you are allowed to register, press *Register it and carry on*.
+3. **Tap the bay it is going in** on the ward chart. Choose the hospital and floor first if you have more than one. A bay that already has a curtain is refused.
 
-### Fitters: swapping an old curtain
-1. Curtains → **Take down**. Method *By scan*.
-2. Choose the reason (*Expired*, *Soiled*, *Damaged*). Add a note if useful.
-3. Scan the **old** curtain. It is recorded as taken down.
-4. The screen asks for the replacement. Scan the **new** curtain. It goes in the same place automatically.
+### Fitters: taking down and swapping
+1. Open **Take down**.
+2. **Scan the curtain coming down**, or type its code. If the label cannot be read, find its bay on the **Ward chart**.
+3. Choose the reason (*Expired*, *Soiled* or *Damaged*), add a note if useful, and press **Take down**.
+4. **Scan the replacement**: it goes in the same bay. Or choose *No replacement*.
 
-Use *Method: By location* to take down several at once: choose a place, tick what is coming down, then scan each replacement.
+To take down several at once, open *Take down several from one ward*, tick them, choose the reason and take them down.
+
+The tabs at the top of the curtain screens move between **Hang**, **Take down**, **Ward chart** and **Register** (you see the ones your account can use). The Dashboard shows a *Getting started* list until the first curtain is hanging. *Due soon* means within 2 days everywhere.
 
 ### Messages you may see
 | Message | What to do |
@@ -98,6 +100,8 @@ Use *Method: By location* to take down several at once: choose a place, tick wha
 | *Choose the ward and bay* | Every curtain goes into a bay. If you chose one, it may have just been removed from the chart. |
 | *was taken down. Register it again* | It came down earlier. Register it again once it is back in stock. |
 | *saved on this phone* | You are offline. It will send automatically. |
+
+**Showing or hiding the Live map.** In **Super Admin → Clients**, each client has a **Live map** switch for everyone in it. Under *Accounts*, and on the **Team** page, each person has their own switch. The Super Admin can change any account; a client administrator can change their own staff. Hiding the map removes the screen from the menu and does not change any other access. It applies within about two minutes, or when the person comes back to Tex-Trak. It does not stop phone location recording.
 
 ### Checking the work (client admin)
 - **Dashboard:** what is installed, overdue and due soon.
@@ -115,6 +119,8 @@ The Android app works offline for Install, Take down and Register.
 - If the server refuses a scan later (for example the curtain was installed elsewhere meanwhile), the strip turns red. Tap it to see why, then *Try again* or *Remove*.
 - **Download the list while you have signal.** Open Install once at the start of the day so the phone has the latest curtains and locations.
 - **Before signing out,** check nothing is waiting to send.
+- **If you are signed out while working,** for example because someone pressed *Sign out on every device* or your password was reset, Tex-Trak takes you to the sign-in page and says so. It checks when the server refuses a request, every two minutes and when you come back to it. Losing your connection does not sign you out. Curtain scans waiting to be sent stay on the device.
+
 - **Sharing an account.** Several people can use the same username and password at the same time. **Sign out** ends only the phone or computer in your hand. **My account → Sign out on every device** ends them all, for example after a lost phone. Screens pick up other people's curtain scans within about 10 seconds. History shows the account's name, so people sharing one account cannot be told apart; give each person their own account if you need to know who did what.
 
 Needs a connection: generating labels, importing locations, creating accounts, and changing settings.

@@ -3,7 +3,7 @@ import { Download, X } from 'lucide-react'
 import { Page } from '../components/ui'
 import { QrImg } from '../components/QrImg'
 import { btnGhost, DaysChip, inputCls, Notice, StatusChip, useFlash } from './ui'
-import { fmtDate, fmtDateTime, isDueSoon, isOverdue, placeText, REASONS, useQr, type Product } from './store'
+import { fmtDate, fmtDateTime, isDueSoon, isOverdue, placeText, REASONS, SOON_DAYS, useQr, type Product } from './store'
 
 type Filter = 'all' | 'in_use' | 'overdue' | 'soon' | 'registered' | 'removed' | 'retired'
 export default function Products() {
@@ -13,7 +13,7 @@ export default function Products() {
   const count = (fn: (p: Product) => boolean) => all.filter(fn).length
   const tiles: { id: Filter; label: string; sub: string; n: number; tone: string }[] = [
     { id: 'all', label: 'Total', sub: 'On the system', n: all.length, tone: 'text-cyan-700' }, { id: 'in_use', label: 'In use', sub: 'Currently fitted', n: count((p) => p.status === 'in_use'), tone: 'text-stone-900' },
-    { id: 'overdue', label: 'Overdue', sub: 'Past change-due', n: count(isOverdue), tone: 'text-rose-600' }, { id: 'soon', label: 'Due in 30 days', sub: 'Plan the round', n: count(isDueSoon), tone: 'text-amber-600' },
+    { id: 'overdue', label: 'Overdue', sub: 'Past change-due', n: count(isOverdue), tone: 'text-rose-600' }, { id: 'soon', label: `Due within ${SOON_DAYS} days`, sub: 'Plan the round', n: count(isDueSoon), tone: 'text-amber-600' },
     { id: 'registered', label: 'In stock', sub: 'Ready to fit', n: count((p) => p.status === 'registered'), tone: 'text-emerald-600' }, { id: 'removed', label: 'Taken down', sub: 'Out of service', n: count((p) => p.status === 'removed'), tone: 'text-stone-900' }]
   const match = (p: Product) => f === 'all' || (f === 'overdue' ? isOverdue(p) : f === 'soon' ? isDueSoon(p) : p.status === f)
   const list = all.filter((p) => match(p) && (!site || p.place?.hospitalId === site) && p.code.includes(q.trim().toUpperCase()))

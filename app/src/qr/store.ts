@@ -151,6 +151,7 @@ export const useQr = create<S>((set, get) => {
           set((s) => ({ ops: s.ops.filter((o) => o.id !== op.id) })); mark(op.id, { state: 'sent', message: undefined }); progressed = true
         }
       } finally { set({ flushing: false }); persist() }
+      if (progressed && get().ops.some((o) => o.state === 'pending' && !queue.some((q) => q.id === o.id))) return get().flush()
       if (progressed && get().org) await get().load(get().org)
     },
     retryOp: (id) => { set((s) => ({ ops: s.ops.map((o) => (o.id === id ? { ...o, state: 'pending', error: undefined } : o)), log: s.log.map((l) => (l.id === id ? { ...l, state: 'pending', message: undefined } : l)) })); persist(); void get().flush() },
@@ -249,7 +250,9 @@ export const inBay = (products: Record<string, Product>, l: Loc) => Object.value
 export const placeText = (s: { hospitals: Hospital[] }, p?: Place) => (p ? [s.hospitals.find((h) => h.id === p.hospitalId)?.name, p.floor, p.ward, p.bay].filter(Boolean).join(' · ') : 'Not installed')
 export const daysLeft = (p: Product) => (p.dueAt ? Math.ceil((p.dueAt - Date.now()) / DAY) : null)
 export const isOverdue = (p: Product) => p.status === 'in_use' && (daysLeft(p) ?? 1) < 0
-export const isDueSoon = (p: Product) => p.status === 'in_use' && (daysLeft(p) ?? 99) >= 0 && (daysLeft(p) ?? 99) <= 30
+/** Curtains are changed weekly, so "due soon" means within two days. */
+export const SOON_DAYS = 2
+export const isDueSoon = (p: Product) => p.status === 'in_use' && (daysLeft(p) ?? 99) >= 0 && (daysLeft(p) ?? 99) <= SOON_DAYS
 export const STATUS_LABEL: Record<Status, string> = { registered: 'In stock', in_use: 'In use', removed: 'Taken down', retired: 'Retired' }
 export const fmtDate = (ts: number) => new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 export const fmtDateTime = (ts: number) => new Date(ts).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
