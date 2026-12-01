@@ -1,6 +1,8 @@
 // Tex-Trak account administration. The only code path that creates users or changes access.
 // Rules: Super Admin manages every client and user. A client's admin manages only staff in their own client,
 // and can only grant features the client itself has. Staff cannot manage anyone.
+// A client admin may also create and look after the customer accounts that receive that client's shipments.
+// A customer account can never create or manage other accounts.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
@@ -41,6 +43,14 @@ async function createAccount(a: { username: string; password: string; full_name:
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30)
 
+/** Compares two secrets in constant time: both are hashed first, so neither their contents nor their length affects how long it takes. */
+async function sameSecret(a: string, b: string) {
+  const [x, y] = (await Promise.all([a, b].map((s) => crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))))).map((h) => new Uint8Array(h))
+  let d = 0
+  for (let i = 0; i < x.length; i++) d |= x[i] ^ y[i]
+  return d === 0
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
   if (req.method !== 'POST') return fail('POST only', 405)
@@ -52,7 +62,7 @@ Deno.serve(async (req) => {
   if (action === 'bootstrap') {
     const secret = Deno.env.get('BOOTSTRAP_TOKEN')
     if (!secret) return fail('First-time setup is not enabled. Set the BOOTSTRAP_TOKEN secret first.', 503)
-    if (body.token !== secret) return fail('Incorrect setup token.', 401)
+    if (typeof body.token !== 'string' || !(await sameSecret(body.token, secret))) return fail('Incorrect setup token.', 401)
     const { count } = await admin.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'superadmin')
     if ((count ?? 0) > 0) return fail('A Super Admin already exists.', 409)
     const r = await createAccount({ username: String(body.username ?? '').toLowerCase(), password: body.password, full_name: body.full_name, org_id: null, role: 'superadmin', features: [] })
@@ -68,7 +78,7 @@ Deno.serve(async (req) => {
   const iAmCustomer = myOrg?.kind === 'customer' // a customer account can never create or manage other accounts
   /** A client admin may look after the customer accounts that receive that client's shipments. */
   const ownsCustomer = (o: { kind: string; owner_org: string | null } | null) => !isSuper && me.role === 'org_admin' && !iAmCustomer && o?.kind === 'customer' && o.owner_org === me.org_id
-  /** May `me` manage this target? Super Admin: anyone else's account. Client admin: staff in their own client. */
+  /** May `me` manage this target? Super Admin: anyone else's account. Client admin: staff in their own client, and the people at their own customers. */
   const manageable = async (id: string) => {
     const { data: t } = await admin.from('profiles').select('*').eq('id', id).maybeSingle()
     if (!t) return null

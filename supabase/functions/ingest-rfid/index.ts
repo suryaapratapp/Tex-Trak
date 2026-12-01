@@ -19,6 +19,13 @@ function secretFrom(req: Request, q: URLSearchParams): string | null {
   if (/^bearer /i.test(a) && a.split('.').length !== 3) return a.slice(7) // a JWT has three parts; anything else is treated as a secret
   return q.get('token')
 }
+/** Compares two secrets in constant time: both are hashed first, so neither their contents nor their length affects how long it takes. */
+async function sameSecret(a: string, b: string) {
+  const [x, y] = (await Promise.all([a, b].map((s) => crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))))).map((h) => new Uint8Array(h))
+  let d = 0
+  for (let i = 0; i < x.length; i++) d |= x[i] ^ y[i]
+  return d === 0
+}
 async function isSuperAdmin(req: Request) {
   const bearer = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, ''); if (!bearer || bearer.split('.').length !== 3) return false
   const { data } = await db.auth.getUser(bearer); if (!data.user) return false
@@ -45,7 +52,7 @@ Deno.serve(async (req) => {
     reader = data
   } else {
     const secret = Deno.env.get('INGEST_TOKEN'); const given = secretFrom(req, q)
-    if (!((secret && given && given === secret) || (await isSuperAdmin(req)))) return json({ error: 'unauthorised' }, 401)
+    if (!((secret && given && (await sameSecret(given, secret))) || (await isSuperAdmin(req)))) return json({ error: 'unauthorised' }, 401)
     const code = parsed.reader; if (!code) return json({ error: 'which reader? add ?reader=<code> to the URL' }, 400)
     const { data: found } = await db.from('readers').select('id,code,label,site_id,zone_id').eq('code', code)
     reader = found?.[0] ?? null

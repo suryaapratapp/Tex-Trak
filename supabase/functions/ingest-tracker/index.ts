@@ -13,7 +13,13 @@ const haversine = (a: [number, number], b: [number, number]) => {
   return 2 * R * Math.asin(Math.sqrt(s))
 }
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } })
-const same = (a: string, b: string) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0 }
+/** Compares two secrets in constant time: both are hashed first, so neither their contents nor their length affects how long it takes. */
+async function sameSecret(a: string, b: string) {
+  const [x, y] = (await Promise.all([a, b].map((s) => crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))))).map((h) => new Uint8Array(h))
+  let d = 0
+  for (let i = 0; i < x.length; i++) d |= x[i] ^ y[i]
+  return d === 0
+}
 
 interface Rec { ts: string; lat: number; lng: number; alt?: number; heading?: number; sats?: number; speed?: number; io?: Record<string, number | string> }
 
@@ -21,7 +27,7 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405)
   const secret = Deno.env.get('INGEST_TOKEN')
   if (!secret) return json({ error: 'INGEST_TOKEN not configured' }, 503)
-  if (!same(req.headers.get('x-ingest-token') ?? '', secret)) return json({ error: 'unauthorised' }, 401)
+  if (!(await sameSecret(req.headers.get('x-ingest-token') ?? '', secret))) return json({ error: 'unauthorised' }, 401)
 
   let body: { imei?: string; records?: Rec[] }
   try { body = await req.json() } catch { return json({ error: 'bad payload' }, 400) }
