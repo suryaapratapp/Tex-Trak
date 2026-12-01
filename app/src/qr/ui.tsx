@@ -4,7 +4,7 @@ import { Camera, CheckCircle2, CircleAlert, X } from 'lucide-react'
 import { Scanner } from '../components/Scanner'
 import { TapFreeSwitch, useCodeBox, useWedge } from '../lib/scanInput'
 import { feedback, SCAN_RESULT, type ScanResult } from '../lib/offline'
-import { useQr, type Place, type Status, daysLeft, isOverdue, STATUS_LABEL, type Product, inBay, sortFloors, sortNames, SOON_DAYS } from './store'
+import { useQr, type Place, type Status, daysLeft, isOverdue, STATUS_LABEL, type Product, bayItems, sortFloors, sortNames, SOON_DAYS } from './store'
 
 export const inputCls = 'h-12 w-full rounded-2xl border border-stone-200 bg-white px-4 text-[15px] text-stone-900 outline-none transition placeholder:text-stone-400 focus:border-cyan-500 focus:ring-4 focus:ring-cyan-100'
 export const btnPrimary = 'rounded-2xl bg-cyan-600 px-5 py-3 text-[15px] font-bold text-white transition hover:bg-cyan-700 disabled:cursor-not-allowed disabled:bg-stone-200 disabled:text-stone-400'
@@ -67,7 +67,7 @@ export function LocationPicker({ value, onChange, required = true, showUse = fal
   const floors = sortFloors([...new Set(inH.map((l) => l.floor))]); const onFloor = inH.filter((l) => !value.floor || l.floor === value.floor)
   const wards = sortNames([...new Set(onFloor.map((l) => l.ward))]); const bays = onFloor.filter((l) => l.ward === value.ward)
   const bayNames = sortNames([...new Set(bays.map((l) => l.bay))])
-  const used = (b: string) => { const l = bays.find((x) => x.bay === b); return l ? inBay(products, l)?.code : undefined }
+  const used = (b: string) => { const l = bays.find((x) => x.bay === b); return l ? bayItems(products, l).map((x) => x.code).join(', ') : '' }
   return (
     <div className="space-y-4">
       <Field label="Hospital" required={required}><select value={value.hospitalId} onChange={(e) => onChange({ ...EMPTY, hospitalId: e.target.value })} className={inputCls}><option value="">Choose hospital</option>{hospitals.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}</select></Field>
@@ -81,7 +81,7 @@ export function LocationPicker({ value, onChange, required = true, showUse = fal
 
 const ST: Record<Status | 'overdue', string> = { in_use: 'bg-blue-50 text-blue-700', registered: 'bg-emerald-50 text-emerald-700', removed: 'bg-amber-50 text-amber-800', retired: 'bg-stone-100 text-stone-600', overdue: 'bg-rose-50 text-rose-700' }
 export const StatusChip = ({ p }: { p: Product }) => { const k = isOverdue(p) ? 'overdue' : p.status; return <span className={`inline-flex rounded-full px-3 py-1 text-[12.5px] font-bold ${ST[k]}`}>{k === 'overdue' ? 'Overdue' : STATUS_LABEL[p.status]}</span> }
-export const DaysChip = ({ p }: { p: Product }) => { const d = daysLeft(p); if (d == null) return null; const c = d < 0 ? 'bg-rose-50 text-rose-700' : d <= SOON_DAYS ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-700'; return <span className={`inline-flex rounded-full px-3 py-1 text-[12.5px] font-bold ${c}`}>{d < 0 ? `${-d} days overdue` : `${d} days left`}</span> }
+export const DaysChip = ({ p }: { p: Product }) => { const d = daysLeft(p); if (d == null) return null; const c = d < 0 ? 'bg-rose-50 text-rose-700' : d <= SOON_DAYS ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-700'; return <span className={`inline-flex rounded-full px-3 py-1 text-[12.5px] font-bold ${c}`}>{d < 0 ? `${-d} day${d === -1 ? '' : 's'} overdue` : `${d} day${d === 1 ? '' : 's'} left`}</span> }
 
 export function useFlash() {
   const [m, setM] = useState<{ kind: 'ok' | 'error' | 'info'; text: string } | null>(null)

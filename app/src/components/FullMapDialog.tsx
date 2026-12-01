@@ -4,7 +4,7 @@ import L from 'leaflet'
 import { LocateFixed, Route, X } from 'lucide-react'
 
 type Pos = [number, number]
-interface Props { title: string; subtitle: string; pts: Pos[]; focus: Pos | null; focusLabel: string; fromName?: string; toName?: string; manualCount: number; children: ReactNode; onClose: () => void }
+interface Props { title: string; subtitle: string; pts: Pos[]; focus: Pos | null; focusLabel: string; fromName?: string; toName?: string; manualCount: number; allLabel?: string; children: ReactNode; onClose: () => void }
 
 /** Fits the whole route when the dialogue opens and when asked. It does not refit on each live update, so the viewer's own zoom is kept. */
 function View({ pts, focus, ask }: { pts: Pos[]; focus: Pos | null; ask: { to: 'all' | 'focus'; n: number } }) {
@@ -18,8 +18,8 @@ function View({ pts, focus, ask }: { pts: Pos[]; focus: Pos | null; ask: { to: '
   return null
 }
 
-/** The delivery map in its own dialogue: the whole screen on a phone, a large window on a computer. Close with the button, the Esc key or by clicking outside it. */
-export function FullMapDialog({ title, subtitle, pts, focus, focusLabel, fromName, toName, manualCount, children, onClose }: Props) {
+/** A map in its own dialogue: the whole screen on a phone, a large window on a computer. Close with the button, the Esc key or by clicking outside it. */
+export function FullMapDialog({ title, subtitle, pts, focus, focusLabel, fromName, toName, manualCount, allLabel = 'Whole route', children, onClose }: Props) {
   const ref = useRef<HTMLDialogElement>(null); const [shown, setShown] = useState(false)
   const [ask, setAsk] = useState<{ to: 'all' | 'focus'; n: number }>({ to: 'all', n: 0 })
   useEffect(() => {
@@ -48,7 +48,7 @@ export function FullMapDialog({ title, subtitle, pts, focus, focusLabel, fromNam
           {manualCount > 0 && <p className="flex items-center gap-2 text-[13.5px] font-semibold text-amber-700"><i className="inline-block h-0 w-6 shrink-0 border-t-[3px] border-dashed border-amber-600" />Orange dashed route: {manualCount} point{manualCount === 1 ? '' : 's'} entered manually, not reported by the tracker.</p>}
         </div>
         <div className="flex shrink-0 gap-2">
-          <button type="button" onClick={() => setAsk((a) => ({ to: 'all', n: a.n + 1 }))} className={control}><Route size={18} className="shrink-0" />Whole route</button>
+          <button type="button" onClick={() => setAsk((a) => ({ to: 'all', n: a.n + 1 }))} className={control}><Route size={18} className="shrink-0" />{allLabel}</button>
           {focus && <button type="button" onClick={() => setAsk((a) => ({ to: 'focus', n: a.n + 1 }))} className={control}><LocateFixed size={18} className="shrink-0" />{focusLabel}</button>}
         </div>
       </footer>

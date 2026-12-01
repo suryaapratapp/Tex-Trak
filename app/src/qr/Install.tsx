@@ -3,7 +3,7 @@ import { Page } from '../components/ui'
 import { go, useStore } from '../store'
 import { hasFeature } from '../sim/registry'
 import { btnGhost, btnPrimary, Notice, ScanField, useFlash } from './ui'
-import { normalise, notRegistered, placeText, useQr, type Loc } from './store'
+import { bayItems, fullMessage, normalise, notRegistered, slotsOf, placeText, useQr, type Loc } from './store'
 import { feedback } from '../lib/offline'
 import { useWedge } from '../lib/scanInput'
 import { BayChooser } from './BayChooser'
@@ -32,8 +32,8 @@ export default function Install() {
   const register = async () => { const r = await useQr.getState().register([code], {}); if (r.error) return err(r.error); if (r.added.length) ok(`${code} is back in stock. Now tap its bay.`) }
   // with one curtain already in hand, a ring scan of another one swaps to it
   useWedge((c) => void take(c), ready)
-  const hang = async (l: Loc, takenBy?: string) => {
-    if (takenBy) return err(`${l.bay} already has ${takenBy}. Choose an empty bay, or take that one down first.`)
+  const hang = async (l: Loc) => {
+    const there = bayItems(useQr.getState().products, l); if (there.length >= slotsOf(l)) return err(fullMessage(l, there))
     const place = { hospitalId: l.hospitalId, floor: l.floor, ward: l.ward, bay: l.bay }
     const r = await useQr.getState().install(code, place); if (!r.ok) return err(r.message)
     ok(`${code} hung at ${placeText(useQr.getState(), place)}${r.queued ? ' · saved on this phone' : ''}`); setCode('')
@@ -53,7 +53,7 @@ export default function Install() {
           {!hasWards && !code && <div className="mt-4 rounded-2xl bg-stone-50 p-4 text-[14.5px] text-stone-700">No wards or bays are set up yet, so a curtain has nowhere to go. {hasFeature(role, 'qrlocations') ? <button onClick={() => go('qrlocations')} className="font-bold text-cyan-700 underline underline-offset-4">Set up wards</button> : 'Ask your administrator.'}</div>}
         </Step>
         <div ref={bays} className="scroll-mt-16"><Step n={2} title={ready ? 'Tap the bay it is going in' : 'Choose its bay'} state={ready ? 'now' : 'later'}>
-          <BayChooser holding={code} onPick={(l, taken) => void hang(l, taken)} />
+          <BayChooser holding={code} onPick={(l) => void hang(l)} />
         </Step></div>
         <ScanLog kinds={['install']} />
       </div>

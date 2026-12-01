@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { CheckCircle2, ChevronDown, TriangleAlert, X } from 'lucide-react'
+import { CheckCircle2, ChevronDown, Plus, TriangleAlert, X } from 'lucide-react'
 import { Card } from '../components/ui'
 import { TrackPicker, type Tracking } from '../components/TrackPicker'
 import { supabase } from '../lib/supabase'
 import { useInfra } from '../lib/infra'
+import { useSiteOrg } from '../lib/sites'
+import { SiteSheet } from '../components/SiteForm'
 import { toast } from '../lib/toast'
 import { btnGhost, btnPrimary, Field, inputCls, Notice } from '../qr/ui'
 import type { ShipStart } from '../lib/shipDraft'
@@ -29,6 +31,7 @@ function PlaceField({ label, value, onChange, sites, skip, hint, tone }: { label
 export function NewShipment({ org, onDone, onCancel, start }: { org: string; onDone: (id: string) => void; onCancel: () => void; start?: ShipStart | null }) {
   const [lines, setLines] = useState<Line[]>([]); const [f, setF] = useState({ kind: 'delivery', from: '', to: '', carrier: '', desc: '', weight: '', pd: '', pa: '' })
   const [trk, setTrk] = useState<Tracking>({ vehicle: '', imei: '' }); const [custs, setCusts] = useState<{ id: string; name: string }[]>([]); const [manualCust, setManualCust] = useState<string | null>(null)
+  const siteOrg = useSiteOrg(); const [addSite, setAddSite] = useState(false)
   const [more, setMore] = useState(false); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false)
   const touched = useRef({ to: false, from: false, track: false }); const [fromLines, setFromLines] = useState('')
   const sites = useInfra((x) => x.sites); const trackers = useInfra((x) => x.trackers); const vehicles = useInfra((x) => x.vehicles); const infraLoaded = useInfra((x) => x.loaded)
@@ -96,7 +99,9 @@ export function NewShipment({ org, onDone, onCancel, start }: { org: string; onD
           <PlaceField label="To" value={f.to} onChange={(v) => { touched.current.to = true; setF({ ...f, to: v }) }} sites={siteNames} skip={f.from} tone={toSite ? 'ok' : dests.length === 1 ? 'warn' : undefined}
             hint={toSite ? (custMatch ? `${custMatch.name} has a Tex-Trak account. They can follow this delivery live and sign for it.` : `Arrival is noticed by itself within ${toSite.radius_m} m.`) : dests.length === 1 && !siteFor(dests[0]) ? `The items say they are going to "${dests[0]}", which is not one of your sites. Choose the right site.` : undefined} />
         </div>
-        {infraLoaded && siteNames.length < 2 && <Notice kind="error">You need a From site and a To site. Ask your Tex-Trak administrator to add the missing place under Sites.</Notice>}
+        {infraLoaded && siteNames.length < 2 && <Notice kind="error">You need a From site and a To site. {siteOrg === org ? 'Add the missing place below.' : 'Ask your administrator to add the missing place under Sites.'}</Notice>}
+        {siteOrg === org && <button type="button" onClick={() => setAddSite(true)} className="mt-3 flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 border-dashed border-cyan-300 px-4 text-[14px] font-bold text-cyan-800 hover:bg-cyan-50"><Plus size={16} />Add a new site</button>}
+        {addSite && <SiteSheet org={org} onClose={() => setAddSite(false)} onSaved={(r) => toast.ok(`${r.name} added. Choose it under From or To.`)} />}
         {fromLines && f.to && dests.length === 1 && !touched.current.to && <p className="mt-2 flex items-center gap-1.5 text-[13px] font-semibold text-cyan-700"><CheckCircle2 size={15} /> Destination taken from {fromLines}</p>}
         {custs.length > 0 && !custMatch && <div className="mt-3 flex flex-wrap items-center gap-2 text-[13.5px] text-stone-600">Customer account: <select value={custId} onChange={(e) => setManualCust(e.target.value)} aria-label="Customer account" className={`${inputCls} !h-10 !w-auto min-w-[12rem]`}><option value="">None</option>{custs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select><span className="text-stone-400">so they can follow and sign for it</span></div>}
       </section>

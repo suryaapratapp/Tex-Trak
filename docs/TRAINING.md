@@ -58,7 +58,7 @@ If you forget your PIN, choose *Forgot your PIN? Sign in again*. You need intern
 ## 4. Curtains (QR) for Synergy
 
 ### Before the first job (client admin)
-1. **Set up wards and bays.** Open **Curtains → Locations** and press **Set up wards**. Add the hospital, then press **Add ward**: choose the floor, name the ward and say how many bays it has. In each ward, **+ Bays** adds more, **Rename** changes its name or floor, and the small cross removes an empty bay. A bay or ward with a curtain in it cannot be removed, and a hospital with curtain records is kept. Press **Finish set-up** when done. You can still add many bays at once under *Import or export a list (CSV)* with the columns `Hospital, Code, Floor, Ward, Bay`.
+1. **Set up wards and bays.** Open **Curtains → Locations** and press **Set up wards**. Add the hospital, then press **Add ward**: choose the floor, name the ward and say how many bays it has. **Items in each bay** says how many curtains a bay holds (1 unless you change it). In each ward, **+ Bays** adds more, **Items per bay** changes how many every bay holds (or tap one bay to change only that one), **Rename** changes its name or floor, and the small cross removes an empty bay. A bay or ward with a curtain in it cannot be removed, and a hospital with curtain records is kept. Press **Finish set-up** when done. You can still add many bays at once under *Import or export a list (CSV)* with the columns `Hospital, Code, Floor, Ward, Bay, Items` (`Code` and `Items` are optional).
 2. **Generate labels.** Curtains → Register labels → *Generate QR codes*.
    - Product code and name, how many (up to 50,000).
    - Check the code format (prefix, letters, digits). Press *Save format* if you changed it.
@@ -67,19 +67,19 @@ If you forget your PIN, choose *Forgot your PIN? Sign in again*. You need intern
 3. **Change-due time.** In *Register labels* or in the generator, set *Change due after (days)*. The default is 7.
 
 ### The ward chart (fitters)
-**Curtains → Locations** draws each floor as a plan: wards are rooms along a main corridor, and each box in a room is a bay. Green is up to date, amber needs changing within 2 days, red is overdue and a dashed box is empty.
+**Curtains → Locations** draws each floor as a plan: wards are rooms along a main corridor, and each box in a room is a bay. Green is up to date, amber needs changing within 2 days, red is overdue and a dashed box is empty. A bay that holds more than one curtain shows how many are in it, such as *1 of 2*, and takes the colour of its most urgent curtain.
 
 - **Hang a curtain:** tap an empty bay, then scan the curtain. Or scan the curtain first with **Scan any curtain** and tap the bay it goes in.
 - **Take one down:** tap the bay, press **Take down or swap**, choose the reason, then scan the curtain that is hanging there. A different curtain is refused.
 - **Swap:** straight after taking one down, scan the replacement, or close to leave the bay empty.
 - **Find one:** scan any hanging curtain to open its bay.
 
-You need the permission for installing or taking down to do either. One bay holds one curtain. You can also use the **Install** and **Take down** screens below.
+You need the permission for installing or taking down to do either. A bay takes curtains until it is full. You can also use the **Install** and **Take down** screens below.
 
 ### Fitters: hanging a curtain
 1. Open **Install** (the **Hang** tab).
 2. **Scan the curtain**: press *Scan with camera*, or type the code and press *Next*. A label that is not registered is refused; register it on **Register** first.
-3. **Tap the bay it is going in** on the ward chart. Choose the hospital and floor first if you have more than one. A bay that already has a curtain is refused.
+3. **Tap the bay it is going in** on the ward chart. Choose the hospital and floor first if you have more than one. A full bay is refused.
 
 ### Fitters: taking down and swapping
 1. Open **Take down**.
@@ -96,10 +96,17 @@ The tabs at the top of the curtain screens move between **Hang**, **Take down**,
 |---|---|
 | *is not registered* | The label has not been registered. Ask your admin to register it. |
 | *is already installed at…* | Someone already fitted it. Check the code. |
-| *already has … Take it down first* | That bay has a curtain. Take it down first. |
+| *already has … Take it down first* or *is full* | There is no room in that bay. Take a curtain down first, or ask your administrator to raise the number of items it holds. |
 | *Choose the ward and bay* | Every curtain goes into a bay. If you chose one, it may have just been removed from the chart. |
 | *was taken down. Register it again* | It came down earlier. Register it again once it is back in stock. |
 | *saved on this phone* | You are offline. It will send automatically. |
+
+### Your locations and the Live map (client admin)
+- **Add a location:** open **Live map** and press **Add location**, then click the map where it is, or choose *Use an address instead*. You can also add one under **Sites**, or from **New shipment**. Give it a name and type, and check the pin and radius. The radius is how close a tracker must be to count as arrived. Ports and incinerators are added by Tex-Trak.
+- **Link curtain wards:** under *Curtain location*, choose a hospital, or create one with the same name. You can also do this from **Curtains → Locations → Set up → Name and map position**.
+- **Change or remove:** use **Sites**. A site used by deliveries, RFID readers or item records cannot be removed. Moving a site or changing its radius also changes where past and future deliveries are drawn, and when arrival is noticed.
+- **Location dashboard:** click a pin or a name on the Live map. It shows curtains hanging, overdue and due soon, a view of the building ward by ward, the floor plan, work over eight weeks, shipments to and from there, and where it is. A red number on a pin means curtains there are overdue.
+- **Full map:** press **Open full map**. The map only shows tabs for the kinds of device you actually have.
 
 **Showing or hiding the Live map.** In **Super Admin → Clients**, each client has a **Live map** switch for everyone in it. Under *Accounts*, and on the **Team** page, each person has their own switch. The Super Admin can change any account; a client administrator can change their own staff. Hiding the map removes the screen from the menu and does not change any other access. It applies within about two minutes, or when the person comes back to Tex-Trak. It does not stop phone location recording.
 

@@ -1,8 +1,8 @@
 import { ZoomHint } from '../components/ZoomHint'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Circle, MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap } from 'react-leaflet'
+import { Circle, MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet'
 import L from 'leaflet'
-import { ChevronLeft, ChevronRight, Download, Laptop, Radio, Smartphone, Truck, UserRound } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, Laptop, LocateFixed, MapPinPlus, Maximize2, Radio, Smartphone, Truck, UserRound } from 'lucide-react'
 import { Card, CardHead } from '../components/ui'
 import { ClickToActivate } from '../components/FleetMapView'
 import { supabase } from '../lib/supabase'
@@ -11,6 +11,13 @@ import { ago, ageMin, describeDevice, volts, type DeviceNote } from '../lib/stat
 import { useStore } from '../store'
 import { useInfra } from '../lib/infra'
 import { KIND_COLOR, KIND_GLYPH, KIND_LABEL } from '../sim/registry'
+import { FullMapDialog } from '../components/FullMapDialog'
+import { SiteSheet } from '../components/SiteForm'
+import { openPlace, useSiteOrg } from '../lib/sites'
+import { fill, useQr } from '../qr/store'
+import { canSeeCurtains } from './PlaceDashboard'
+import { Notice, useFlash } from '../qr/ui'
+import { usePhone } from '../lib/usePhone'
 import { ukAddDays, ukDayKey, ukStartOf } from '../lib/tz'
 
 interface Dev { imei: string; name: string; kind: 'tracker' | 'phone'; model: string; org_id: string | null; active: boolean; battery_pct: number | null; last_seen: string | null }
@@ -42,12 +49,26 @@ const CAT: Record<Cat, { label: string; one: string; color: string; radius: stri
 const CATS: Cat[] = ['tracker', 'vehicle', 'phone', 'laptop', 'person']
 const icon = (name: string, ring: string, cat: Cat, sel: boolean) => { const z = sel ? 42 : 34; const k = CAT[cat]; return L.divIcon({ className: '', iconSize: [0, 0], html: `<div style="transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center"><div style="width:${cat === 'laptop' ? z + 8 : z}px;height:${z}px;border-radius:${k.radius};background:${k.color};border:4px solid ${ring};box-shadow:0 2px 8px rgba(0,0,0,.35);display:grid;place-items:center"><svg width="${Math.round(z * 0.5)}" height="${Math.round(z * 0.5)}" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${SVG[cat]}</svg></div><span style="margin-top:3px;background:#1c2236;color:#fff;font:500 10.5px 'Inter Variable',Inter,sans-serif;padding:1px 7px;border-radius:5px;white-space:nowrap">${name.replace(/[<>&"]/g, '')}</span></div>` }) }
 
-const siteIcon = (kind: string) => L.divIcon({ className: '', iconSize: [0, 0], html: `<div style="transform:translate(-50%,-50%);width:26px;height:26px;border-radius:8px;background:${KIND_COLOR[kind] ?? '#6759e4'};border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.35);display:grid;place-items:center;color:#fff;font-size:14px;line-height:1">${KIND_GLYPH[kind] ?? '●'}</div>` })
+/** A pin large enough to tap. `badge` is the number of overdue curtains there. */
+const siteIcon = (kind: string, badge = 0) => L.divIcon({ className: '', iconSize: [0, 0], html: `<div style="transform:translate(-50%,-50%);position:relative;width:34px;height:34px;border-radius:11px;background:${KIND_COLOR[kind] ?? '#6759e4'};border:3px solid #fff;box-shadow:0 2px 7px rgba(0,0,0,.35);display:grid;place-items:center;color:#fff;font-size:16px;line-height:1">${KIND_GLYPH[kind] ?? '●'}${badge ? `<span style="position:absolute;top:-10px;right:-12px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#e11d48;border:2px solid #fff;color:#fff;font:700 11px/16px 'Inter Variable',Inter,sans-serif;text-align:center">${badge}</span>` : ''}</div>` })
+/** While a client administrator is adding a place, the next click on the map says where it is. */
+function PickPoint({ on, onPick }: { on: boolean; onPick: (p: [number, number]) => void }) {
+  const map = useMapEvents({ click: (e) => { if (!on) return; const w = e.latlng.wrap(); onPick([w.lat, w.lng]) } })
+  useEffect(() => { map.getContainer().style.cursor = on ? 'crosshair' : '' }, [on, map])
+  return null
+}
 function Fit({ pts, sel }: { pts: [number, number][]; sel: [number, number] | null }) {
   const map = useMap()
   useEffect(() => { setTimeout(() => map.invalidateSize(), 50) }, [map])
   useEffect(() => { if (sel) map.setView(sel, Math.max(map.getZoom(), 14)) }, [sel?.[0], sel?.[1]]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!sel && pts.length) map.fitBounds(L.latLngBounds(pts), { padding: [60, 60], maxZoom: 15 }) }, [pts.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  return null
+}
+
+/** Moves the map to a place chosen in the list. */
+function Look({ to }: { to: { pos: [number, number]; n: number } | null }) {
+  const map = useMap()
+  useEffect(() => { if (to) { map.setView(to.pos, 15); map.getContainer().scrollIntoView({ behavior: 'smooth', block: 'center' }) } }, [to?.n]) // eslint-disable-line react-hooks/exhaustive-deps
   return null
 }
 
@@ -92,6 +113,19 @@ export default function LiveDevices() {
   }, [devs, latest, rhythm, vehicles, people, catOf])
   const rows = allRows[cat]
   useEffect(() => { if (focus) { const d = devs.find((x) => x.imei === focus); if (d) setCat(catOf(d)) } }, [focus, devs.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  // only the kinds of thing this client actually has get a tab
+  const shownCats = loaded ? CATS.filter((k) => allRows[k].length > 0) : []
+  useEffect(() => {
+    if (!shownCats.length || allRows[cat].length) return
+    const chosen = devs.find((x) => x.imei === sel); setCat(chosen ? catOf(chosen) : shownCats[0])
+  }, [shownCats.join(), cat]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // adding places, the large map, and what is hanging at each curtain location
+  const siteOrg = useSiteOrg(); const [picking, setPicking] = useState(false); const [adding, setAdding] = useState<{ at?: [number, number] } | null>(null); const [full, setFull] = useState(false); const [look, setLook] = useState<{ pos: [number, number]; n: number } | null>(null)
+  const { flash, ok, clear } = useFlash(); const phone = usePhone()
+  const qr = useQr(); const curtains = role !== 'superadmin' && canSeeCurtains(role)
+  useEffect(() => { if (curtains) void useQr.getState().load(role) }, [role, curtains])
+  const atSite = useMemo(() => new Map(curtains && qr.org === role ? qr.hospitals.filter((h) => h.siteId && qr.locs.some((l) => l.hospitalId === h.id)).map((h) => [h.siteId as string, fill(qr.products, qr.locs.filter((l) => l.hospitalId === h.id))]) : []), [curtains, role, qr.org, qr.hospitals, qr.locs, qr.products])
   useEffect(() => { if (sel && !rows.some((r) => r.d?.imei === sel)) setSel(null) }, [cat]) // eslint-disable-line react-hooks/exhaustive-deps
   const placed = rows.filter((r) => r.hasPos); const all = [...placed.map((r) => [r.l!.lat!, r.l!.lng!] as [number, number]), ...sites.map((x) => [x.lat, x.lng] as [number, number])]
   const cur = rows.find((r) => r.d?.imei === sel); const trail = (data?.points ?? []).map((p) => [p[1], p[2]] as [number, number])
@@ -102,23 +136,36 @@ export default function LiveDevices() {
   const pick = (imei: string) => { setSel(sel === imei ? null : imei); setDay(today) }
   const startIcon = L.divIcon({ className: '', iconSize: [14, 14], iconAnchor: [7, 7], html: '<div style="width:14px;height:14px;border-radius:50%;background:#16a34a;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)"></div>' })
   const endIcon = L.divIcon({ className: '', iconSize: [14, 14], iconAnchor: [7, 7], html: '<div style="width:14px;height:14px;border-radius:3px;background:#e5586b;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)"></div>' })
+  const kindOf = (x: { id: string; kind: string; org_id: string | null; radius_m: number }) => `${KIND_LABEL[x.kind] ?? x.kind}${role === 'superadmin' && x.org_id ? ` · ${orgs.find((o) => o.id === x.org_id)?.name ?? x.org_id}` : ''}`
+  const title = cur ? `${cur.label}: route for ${startOf(day).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}` : shownCats.length ? `${CAT[cat].label} on the map` : 'Your locations on the map'
+  const layers = (<>
+    {sites.map((x) => <Circle key={`c${x.id}`} center={[x.lat, x.lng]} radius={x.radius_m} pathOptions={{ color: KIND_COLOR[x.kind] ?? '#6759e4', weight: 1.5, fillOpacity: 0.12 }} />)}
+    {sites.map((x) => { const f = atSite.get(x.id); return <Marker key={`s${x.id}:${f?.overdue ?? 0}`} position={[x.lat, x.lng]} icon={siteIcon(x.kind, f?.overdue)} zIndexOffset={200} title={`Open ${x.name}`} eventHandlers={{ click: () => { if (picking) return; openPlace({ site: x.id }) } }}><Tooltip direction="top" offset={[0, -16]}><b>{x.name}</b><br />{kindOf(x)}{f ? <><br />{f.hanging} of {f.capacity} curtains hanging{f.overdue ? ` · ${f.overdue} overdue` : ''}</> : null}<br />Click to open</Tooltip></Marker> })}
+    {sel && trail.length > 1 && <Polyline positions={trail} pathOptions={{ color: cur?.c ?? '#6759e4', weight: 5, opacity: 0.85 }} />}
+    {sel && trail.length > 0 && <Marker position={trail[0]} icon={startIcon} zIndexOffset={900}><Tooltip direction="top">Start · {hm(data!.first_ts)}</Tooltip></Marker>}
+    {sel && trail.length > 1 && <Marker position={trail[trail.length - 1]} icon={endIcon} zIndexOffset={900}><Tooltip direction="top">End · {hm(data!.last_ts)}</Tooltip></Marker>}
+    {(sel ? placed.filter((r) => r.d?.imei === sel && day === today) : placed).map((r) => <Marker key={r.key} position={[r.l!.lat!, r.l!.lng!]} icon={icon(r.label, r.note ? (r.note.level === 'ok' ? '#16a34a' : r.note.level === 'warn' ? '#e0a030' : '#94a3b8') : colour(r.age), r.cat, sel === r.d?.imei)} eventHandlers={{ click: () => r.d && pick(r.d.imei) }} zIndexOffset={sel === r.d?.imei ? 1000 : 0}><Tooltip direction="top" offset={[0, -18]}>{CAT[r.cat].one}: {r.label} · {r.note && r.note.level !== 'ok' ? `last known place, ${ago(r.l!.fix_ts)}` : ago(r.l!.fix_ts)}</Tooltip></Marker>)}
+  </>)
+  const addButton = 'flex min-h-[44px] items-center gap-2 rounded-full px-4 text-[14px] font-bold'
   return (
     <div>
-    <div className="mb-4 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="What to show on the map">{CATS.map((k) => { const K = CAT[k]; const n = allRows[k].length; const on = cat === k; return <button key={k} role="tab" aria-selected={on} onClick={() => { setCat(k); setSel(null) }} className={`flex shrink-0 items-center gap-2 rounded-2xl border-2 px-3.5 py-2.5 text-[14px] font-bold transition ${on ? 'bg-white shadow-sm' : 'border-transparent bg-white/60 text-stone-600 hover:bg-white'}`} style={on ? { borderColor: K.color, color: K.color } : undefined}><span className="grid h-7 w-7 place-items-center text-white" style={{ background: K.color, borderRadius: K.radius === '50%' ? '50%' : '8px' }}><K.Icon size={15} /></span>{K.label}<span className="rounded-full bg-stone-100 px-2 text-[12px] font-bold text-stone-500">{n}</span></button> })}</div>
+    {flash && <div className="mb-4"><Notice kind={flash.kind} onClose={clear}>{flash.text}</Notice></div>}
+    {shownCats.length > 0 && <div className="mb-4 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="What to show on the map">{shownCats.map((k) => { const K = CAT[k]; const n = allRows[k].length; const on = cat === k; return <button key={k} role="tab" aria-selected={on} onClick={() => { setCat(k); setSel(null) }} className={`flex shrink-0 items-center gap-2 rounded-2xl border-2 px-3.5 py-2.5 text-[14px] font-bold transition ${on ? 'bg-white shadow-sm' : 'border-transparent bg-white/60 text-stone-600 hover:bg-white'}`} style={on ? { borderColor: K.color, color: K.color } : undefined}><span className="grid h-7 w-7 place-items-center text-white" style={{ background: K.color, borderRadius: K.radius === '50%' ? '50%' : '8px' }}><K.Icon size={15} /></span>{K.label}<span className="rounded-full bg-stone-100 px-2 text-[12px] font-bold text-stone-500">{n}</span></button> })}</div>}
     <div className="grid items-start gap-6 xl:grid-cols-[1fr_380px]">
       <div className="space-y-4">
-        <Card className="overflow-hidden"><div className="flex flex-wrap items-center gap-2 border-b border-stone-100 px-5 py-3"><span className="text-[15px] font-semibold text-stone-900">{cur ? `${cur.label}: route for ${startOf(day).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}` : `${CAT[cat].label} on the map`}</span>
-          {cur && <button onClick={() => setSel(null)} className="ml-auto rounded-full border border-stone-200 px-3 py-1.5 text-[13px] font-semibold text-stone-600 hover:bg-stone-50">Show all</button>}</div>
-          <MapContainer center={[54.5, -3]} zoom={6} style={{ height: 560, width: '100%' }} scrollWheelZoom={false}>
-      <ZoomHint />
+        <Card className="overflow-hidden"><div className="flex flex-wrap items-center gap-2 border-b border-stone-100 px-4 py-3 sm:px-5"><span className="mr-auto text-[15px] font-semibold text-stone-900">{title}</span>
+          {cur && <button onClick={() => setSel(null)} className={`${addButton} border border-stone-200 text-stone-600 hover:bg-stone-50`}>Show all</button>}
+          {siteOrg && (picking ? <button onClick={() => setPicking(false)} className={`${addButton} bg-stone-900 text-white`}>Cancel adding</button> : <button onClick={() => { clear(); setSel(null); setPicking(true) }} className={`${addButton} bg-cyan-600 text-white`}><MapPinPlus size={17} />Add location</button>)}</div>
+          {picking && <div role="status" className="flex flex-wrap items-center justify-between gap-2 bg-cyan-50 px-4 py-2.5 text-[14px] font-bold text-cyan-950 sm:px-5"><span>Click the map where the location is. Zoom in first to be exact.</span><button onClick={() => { setPicking(false); setAdding({}) }} className="underline underline-offset-4">Use an address instead</button></div>}
+          <MapContainer center={[54.5, -3]} zoom={6} style={{ height: phone ? 420 : 560, width: '100%' }} scrollWheelZoom={false}>
+            <ZoomHint />
             <TileLayer attribution="&copy; OpenStreetMap contributors" url={import.meta.env.VITE_TILE_URL ?? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'} /><ClickToActivate /><Fit pts={sel ? trail : all} sel={sel && !trail.length ? selPos : null} key={`${cat}:${sel ?? 'all'}`} />
-            {sites.map((x) => <Circle key={`c${x.id}`} center={[x.lat, x.lng]} radius={x.radius_m} pathOptions={{ color: KIND_COLOR[x.kind] ?? '#6759e4', weight: 1.5, fillOpacity: 0.12 }} />)}
-            {sites.map((x) => <Marker key={`s${x.id}`} position={[x.lat, x.lng]} icon={siteIcon(x.kind)} zIndexOffset={200}><Tooltip direction="top" offset={[0, -10]}><b>{x.name}</b><br />{KIND_LABEL[x.kind] ?? x.kind}{role === 'superadmin' && x.org_id ? ` · ${orgs.find((o) => o.id === x.org_id)?.name ?? x.org_id}` : ''} · {x.radius_m} m zone</Tooltip></Marker>)}
-            {sel && trail.length > 1 && <Polyline positions={trail} pathOptions={{ color: cur?.c ?? '#6759e4', weight: 5, opacity: 0.85 }} />}
-            {sel && trail.length > 0 && <Marker position={trail[0]} icon={startIcon} zIndexOffset={900}><Tooltip direction="top">Start · {hm(data!.first_ts)}</Tooltip></Marker>}
-            {sel && trail.length > 1 && <Marker position={trail[trail.length - 1]} icon={endIcon} zIndexOffset={900}><Tooltip direction="top">End · {hm(data!.last_ts)}</Tooltip></Marker>}
-            {(sel ? placed.filter((r) => r.d?.imei === sel && day === today) : placed).map((r) => <Marker key={r.key} position={[r.l!.lat!, r.l!.lng!]} icon={icon(r.label, r.note ? (r.note.level === 'ok' ? '#16a34a' : r.note.level === 'warn' ? '#e0a030' : '#94a3b8') : colour(r.age), r.cat, sel === r.d?.imei)} eventHandlers={{ click: () => r.d && pick(r.d.imei) }} zIndexOffset={sel === r.d?.imei ? 1000 : 0}><Tooltip direction="top" offset={[0, -18]}>{CAT[r.cat].one}: {r.label} · {r.note && r.note.level !== 'ok' ? `last known place, ${ago(r.l!.fix_ts)}` : ago(r.l!.fix_ts)}</Tooltip></Marker>)}
-          </MapContainer></Card>
+            <Look to={look} /><PickPoint on={picking} onPick={(at) => { setPicking(false); setAdding({ at }) }} />
+            {layers}
+          </MapContainer>
+          <div className="flex border-t border-stone-100 p-3 sm:justify-end"><button type="button" onClick={() => { setPicking(false); setFull(true) }} aria-haspopup="dialog" className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl border-2 border-cyan-300 bg-white px-5 text-[17px] font-bold text-cyan-900 hover:bg-cyan-50 sm:w-auto"><Maximize2 size={19} />Open full map</button></div></Card>
+        {full && <FullMapDialog title="Live map" subtitle={title} pts={sel && trail.length ? trail : all} focus={selPos} focusLabel={cur ? cur.label : 'Selected'} allLabel={cur ? 'Whole route' : 'Show everything'} manualCount={0} onClose={() => setFull(false)}>{layers}</FullMapDialog>}
+        {adding && siteOrg && <SiteSheet org={siteOrg} at={adding.at} onClose={() => setAdding(null)} onSaved={(r) => ok(r.message)} />}
 
         {cur && <Card><div className="flex flex-wrap items-center gap-3 border-b border-stone-100 px-5 py-3.5">
           <div className="flex items-center gap-1"><button onClick={() => shift(-1)} disabled={day <= oldest} aria-label="Previous day" className="grid h-10 w-10 place-items-center rounded-full border border-stone-200 text-stone-600 hover:bg-stone-50 disabled:opacity-30"><ChevronLeft size={18} /></button>
@@ -132,7 +179,7 @@ export default function LiveDevices() {
           <div className="border-t border-stone-100 px-5 py-3 text-[12.5px] text-stone-400">Full detail is kept for {HISTORY_DAYS} days. After that only the coordinates (time, latitude, longitude) are kept. {data && data.count > 0 ? `${data.count.toLocaleString('en-GB')} points this day${data.points.length < data.count ? `, map shows ${data.points.length}` : ''}.` : ''}</div></Card>}
       </div>
 
-      <div className="space-y-6"><Card><CardHead title={CAT[cat].label} sub={`${rows.length} ${rows.length === 1 ? 'is' : 'are'} here · ${placed.length} with a position. Click one to see its route.`} />
+      <div className="space-y-6">{shownCats.length > 0 && <Card><CardHead title={CAT[cat].label} sub={`${rows.length} ${rows.length === 1 ? 'is' : 'are'} here · ${placed.length} with a position. Click one to see its route.`} />
         <ul className="divide-y divide-stone-100">{!loaded && <li className="space-y-3 p-5" aria-busy="true"><div className="skeleton h-5 w-2/3" /><div className="skeleton h-4 w-full" /><div className="skeleton h-4 w-1/2" /></li>}{loaded && rows.length === 0 && <li className="p-8 text-center text-[14px] text-stone-500">{CAT[cat].empty}</li>}
           {rows.map((r) => { const K = CAT[r.cat]; const n = r.note; return (
             <li key={r.key}><button disabled={!r.d} onClick={() => r.d && pick(r.d.imei)} className={`flex w-full items-start gap-3 px-5 py-3.5 text-left ${sel && sel === r.d?.imei ? 'bg-cyan-50' : 'hover:bg-stone-50'} disabled:opacity-60`}>
@@ -140,10 +187,11 @@ export default function LiveDevices() {
               <span className="min-w-0 flex-1"><span className="block truncate text-[14.5px] font-semibold text-stone-900">{r.label}{role === 'superadmin' && r.d?.org_id ? <span className="font-normal text-stone-400"> · {orgs.find((o) => o.id === r.d?.org_id)?.name}</span> : null}</span>
                 <span className="block truncate text-[12.5px] text-stone-500">{r.sub}</span>
                 {n ? <span className={`mt-0.5 block text-[12.5px] font-semibold ${n.level === 'ok' ? 'text-emerald-700' : n.level === 'warn' ? 'text-amber-700' : 'text-rose-700'}`}>{n.label}: {n.level === 'bad' ? n.connection : n.position}{n.rhythm && n.level !== 'ok' ? ` · ${n.rhythm.toLowerCase()}` : ''}</span> : <span className="mt-0.5 block text-[12.5px] text-stone-400">No tracker fitted, so no position</span>}</span>
-              <span className="flex flex-col items-end text-[12px] text-stone-400"><i className="mb-1 mt-1 h-2.5 w-2.5 rounded-full" style={{ background: !n ? '#94a3b8' : n.level === 'ok' ? '#16a34a' : n.level === 'warn' ? '#e0a030' : '#e5586b' }} />{r.d ? (r.d.kind === 'phone' ? (r.d.battery_pct != null ? `${r.d.battery_pct}%` : '') : volts(r.l?.battery_mv)) : ''}</span></button></li>) })}</ul></Card>
-        <Card><CardHead title="Sites" sub={sites.length ? `${sites.length} on the map. A vehicle or phone entering a site's zone is how arrivals are recorded.` : 'No sites on the map yet.'} />
-          <ul className="divide-y divide-stone-100">{sites.length === 0 && <li className="p-6 text-center text-[14px] text-stone-500">{role === 'superadmin' ? 'Add sites under Super Admin, then Sites.' : 'Your administrator has not added any sites for you yet.'}</li>}
-            {sites.map((x) => <li key={x.id}><button onClick={() => setSel(null)} className="flex w-full items-center gap-3 px-5 py-3 text-left hover:bg-stone-50"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-[15px] text-white" style={{ background: KIND_COLOR[x.kind] ?? '#6759e4' }}>{KIND_GLYPH[x.kind] ?? '●'}</span>
-              <span className="min-w-0 flex-1"><span className="block truncate text-[14.5px] font-medium text-stone-900">{x.name}</span><span className="block truncate text-[12.5px] text-stone-500">{KIND_LABEL[x.kind] ?? x.kind} · {x.radius_m} m zone{role === 'superadmin' && x.org_id ? ` · ${orgs.find((o) => o.id === x.org_id)?.name ?? x.org_id}` : ''}</span></span></button></li>)}</ul></Card></div>
+              <span className="flex flex-col items-end text-[12px] text-stone-400"><i className="mb-1 mt-1 h-2.5 w-2.5 rounded-full" style={{ background: !n ? '#94a3b8' : n.level === 'ok' ? '#16a34a' : n.level === 'warn' ? '#e0a030' : '#e5586b' }} />{r.d ? (r.d.kind === 'phone' ? (r.d.battery_pct != null ? `${r.d.battery_pct}%` : '') : volts(r.l?.battery_mv)) : ''}</span></button></li>) })}</ul></Card>}
+        <Card><CardHead title="Locations" sub={sites.length ? 'Choose one to open its dashboard.' : 'No locations on the map yet.'} />
+          <ul className="max-h-[520px] divide-y divide-stone-100 overflow-y-auto">{sites.length === 0 && <li className="p-6 text-center text-[14px] text-stone-500">{role === 'superadmin' ? 'Add sites under Super Admin, then Sites.' : siteOrg ? 'Use Add location above the map to add your first one.' : 'Your administrator has not added any locations yet.'}</li>}
+            {sites.map((x) => { const f = atSite.get(x.id); return <li key={x.id} className="flex items-center"><button onClick={() => openPlace({ site: x.id })} className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-5 pr-2 text-left hover:bg-stone-50"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-[15px] text-white" style={{ background: KIND_COLOR[x.kind] ?? '#6759e4' }}>{KIND_GLYPH[x.kind] ?? '●'}</span>
+              <span className="min-w-0 flex-1"><span className="block truncate text-[14.5px] font-medium text-stone-900">{x.name}</span><span className="block truncate text-[12.5px] text-stone-500">{kindOf(x)}{f ? ` · ${f.hanging}/${f.capacity} hanging` : ` · ${x.radius_m} m zone`}</span>{!!f?.overdue && <span className="block text-[12.5px] font-bold text-rose-700">{f.overdue} overdue</span>}</span><ChevronRight size={17} className="shrink-0 text-stone-300" /></button>
+              <button onClick={() => { setSel(null); setLook((l) => ({ pos: [x.lat, x.lng], n: (l?.n ?? 0) + 1 })) }} aria-label={`Show ${x.name} on the map`} title="Show on the map" className="mr-3 grid h-11 w-11 shrink-0 place-items-center rounded-full text-stone-400 hover:bg-stone-100 hover:text-stone-700"><LocateFixed size={17} /></button></li> })}</ul></Card></div>
     </div></div>)
 }

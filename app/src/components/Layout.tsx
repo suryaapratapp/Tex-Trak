@@ -11,7 +11,7 @@ import { GuidedTour } from './Tour'
 import { SyncBar } from './SyncBar'
 import { useQr } from '../qr/store'
 
-interface NavItem { sub?: string; id: string; label: string; icon: ReactNode; adminOnly?: boolean; teamOnly?: boolean; always?: boolean; demoOnly?: boolean }
+interface NavItem { sub?: string; id: string; label: string; icon: ReactNode; adminOnly?: boolean; teamOnly?: boolean; siteAdmin?: boolean; always?: boolean; demoOnly?: boolean }
 interface Group { title: string; icon: ReactNode; items: NavItem[] }
 const I = 17
 const ACCENT: Record<string, string> = { Overview: '#6a57e6', 'Curtains · QR': '#8b5cf6', Warehouse: '#0e8f7e', 'Laundry · RFID': '#3b82f6', Transport: '#e0a030', Reporting: '#ec4899', Administration: '#64748b' }
@@ -28,11 +28,12 @@ const GROUPS: Group[] = [
   { title: 'Laundry · RFID', icon: <Boxes size={I} />, items: [{ id: 'planner', label: 'Laundry arrivals', icon: <Activity size={I} /> }, { id: 'inventory', label: 'Inventory', icon: <Boxes size={I} /> }, { id: 'twin', label: 'Facilities and floors', icon: <Building2 size={I} /> }, { id: 'lifecycle', label: 'Daily flow', icon: <Workflow size={I} />, demoOnly: true }] },
   { title: 'Transport', icon: <Truck size={I} />, items: [{ id: 'shipments', label: 'Shipments', icon: <Truck size={I} /> }, { id: 'assets', label: 'Community assets', icon: <Radar size={I} />, demoOnly: true }] },
   { title: 'Reporting', icon: <FileText size={I} />, items: [{ id: 'provenance', label: 'Recycling proof', icon: <Recycle size={I} />, demoOnly: true }, { id: 'esg', label: 'Impact', icon: <Leaf size={I} />, demoOnly: true }] },
-  { title: 'Administration', icon: <Settings2 size={I} />, items: [{ id: 'admin', label: 'Super Admin', icon: <Shield size={I} />, adminOnly: true }, { id: 'status', label: 'Device status', icon: <Cpu size={I} />, adminOnly: true }, { id: 'team', label: 'Team', icon: <UsersRound size={I} />, teamOnly: true }, { id: 'help', label: 'Help and training', icon: <BookOpen size={I} />, always: true }, { id: 'account', label: 'My account', icon: <UserCircle size={I} />, always: true }] },
+  { title: 'Administration', icon: <Settings2 size={I} />, items: [{ id: 'admin', label: 'Super Admin', icon: <Shield size={I} />, adminOnly: true }, { id: 'status', label: 'Device status', icon: <Cpu size={I} />, adminOnly: true }, { id: 'sites', label: 'Sites', icon: <MapPinned size={I} />, siteAdmin: true }, { id: 'team', label: 'Team', icon: <UsersRound size={I} />, teamOnly: true }, { id: 'help', label: 'Help and training', icon: <BookOpen size={I} />, always: true }, { id: 'account', label: 'My account', icon: <UserCircle size={I} />, always: true }] },
 ]
 const JUMPS: [string, number][] = [['Morning delivery', 335], ['Recycling runs', 612], ['Day operations', 600], ['Evening collection', 1045], ['Decon processing', 1230], ['Next morning', 1760]]
-const visible = (i: NavItem, role: Role) => { const u = useAuth.getState().user; if (i.demoOnly && useStore.getState().mode === 'live') return false; if (i.always) return !!u; if (i.adminOnly) return u?.role === 'superadmin'; if (i.teamOnly) return u?.role === 'org_admin' && useAuth.getState().orgs.find((o) => o.id === u.org_id)?.kind !== 'customer'; return hasFeature(role, i.id) }
-export const allowedPages = (role: Role) => GROUPS.flatMap((g) => g.items).filter((i) => visible(i, role)).map((i) => i.id).concat(['item']).concat(hasFeature(role, 'qrlabels') ? ['qrlabels'] : [])
+const visible = (i: NavItem, role: Role) => { const u = useAuth.getState().user; if (i.demoOnly && useStore.getState().mode === 'live') return false; if (i.always) return !!u; if (i.adminOnly) return u?.role === 'superadmin'; if (i.siteAdmin) { const id = u?.role === 'superadmin' ? (role === 'superadmin' ? '' : role) : u?.role === 'org_admin' ? u.org_id : ''; const o = useAuth.getState().orgs.find((x) => x.id === id); return !!o && o.kind !== 'customer' }; if (i.teamOnly) return u?.role === 'org_admin' && useAuth.getState().orgs.find((o) => o.id === u.org_id)?.kind !== 'customer'; return hasFeature(role, i.id) }
+export const allowedPages = (role: Role) => GROUPS.flatMap((g) => g.items).filter((i) => visible(i, role)).map((i) => i.id)
+  .concat(['item'], ['map', 'qrlocations', 'qrdash', 'sites'].some((f) => f === 'sites' ? GROUPS.some((g) => g.items.some((i) => i.siteAdmin && visible(i, role))) : hasFeature(role, f)) ? ['place'] : []).concat(hasFeature(role, 'qrlabels') ? ['qrlabels'] : [])
 
 /** Curtain jobs come first for the people who do them; accounts without them see the others as before. */
 const NAV_PRIORITY = ['command', 'qrinstall', 'qrtakedown', 'qrlocations', 'scan', 'shipments', 'map', 'whscan', 'whreceive', 'qrdash', 'whdash', 'alerts', 'planner', 'inventory', 'help', 'account']
@@ -64,9 +65,9 @@ export function Layout({ children }: { children: ReactNode }) {
   useEffect(() => { let last = performance.now(); const id = setInterval(() => { const n = performance.now(); tick(n - last); last = n }, 100); return () => clearInterval(id) }, [tick])
   useEffect(() => { const f = () => set({ page: location.hash.slice(1) || 'command' }); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [set])
   useEffect(() => { const ok = allowedPages(role); if (!ok.includes(page)) go(ok.includes('command') ? 'command' : ok[0] ?? 'help') }, [role, page, mode, user, orgs])
-  const active = page === 'item' ? 'inventory' : page
+  const active = page === 'item' ? 'inventory' : page === 'place' ? (hasFeature(role, 'map') ? 'map' : 'qrlocations') : page
   const isCust = !isSuper && org?.kind === 'customer'
-  const pageTitle = isCust && active === 'shipments' ? 'My deliveries' : GROUPS.flatMap((g) => g.items).find((i) => i.id === active)?.label ?? 'Tex-Trak'
+  const pageTitle = isCust && active === 'shipments' ? 'My deliveries' : page === 'place' ? 'Location' : GROUPS.flatMap((g) => g.items).find((i) => i.id === active)?.label ?? 'Tex-Trak'
   const nav = (id: string) => { go(id); setMenu(false) }
 
   const Side = (

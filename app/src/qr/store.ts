@@ -14,8 +14,9 @@ export const REASONS: { value: Reason; label: string; help: string }[] = [
   { value: 'soiled', label: 'Soiled', help: 'Needs washing early' },
   { value: 'damage', label: 'Damaged', help: 'Torn, stained or broken' },
 ]
-export interface Hospital { id: string; name: string; code: string }
-export interface Loc { id: string; hospitalId: string; floor: string; ward: string; bay: string }
+export interface Hospital { id: string; name: string; code: string; /** the site that gives this location its place on the map */ siteId?: string }
+/** `slots` is how many items the bay holds. */
+export interface Loc { id: string; hospitalId: string; floor: string; ward: string; bay: string; slots: number }
 export interface Place { hospitalId: string; floor?: string; ward?: string; bay?: string }
 export interface Product { code: string; productCode: string; type: string; size?: string; colour?: string; batch?: string; status: Status; registeredAt: number; dueDays: number; installedAt?: number; dueAt?: number; place?: Place; notes?: string }
 export interface Hist { id: number; ts: number; type: 'registered' | 'installed' | 'removed' | 'retired'; code: string; hospitalId?: string; where?: string; reason?: Reason; notes?: string; by: string; replaces?: string }
@@ -66,9 +67,9 @@ interface S {
   install: (code: string, place: Place, opts?: { replaces?: string }) => Promise<Result & { queued?: boolean }>
   takeDown: (code: string, reason: Reason, notes?: string) => Promise<Result & { place?: Place; queued?: boolean }>
   retire: (code: string, notes?: string) => Promise<Result & { queued?: boolean }>
-  importLocations: (rows: { hospital: string; code?: string; floor?: string; ward: string; bay: string }[]) => Promise<{ added: number; hospitals: number; error?: string }>
+  importLocations: (rows: { hospital: string; code?: string; floor?: string; ward: string; bay: string; items?: string }[]) => Promise<{ added: number; hospitals: number; error?: string }>
   /** Changes to hospitals, wards and bays. They need a connection, so two phones never edit different copies. */
-  layout: (fn: 'qr_save_hospital' | 'qr_add_bays' | 'qr_edit_ward' | 'qr_remove_bays' | 'qr_remove_hospital', args: Record<string, unknown>) => Promise<Result & { id?: string }>
+  layout: (fn: 'qr_save_hospital' | 'qr_add_bays' | 'qr_set_slots' | 'qr_edit_ward' | 'qr_remove_bays' | 'qr_remove_hospital', args: Record<string, unknown>) => Promise<Result & { id?: string }>
   setFormat: (f: CodeFormat) => Promise<Result>
   generate: (productCode: string, name: string, count: number, register: boolean, dueDays?: number) => Promise<{ batch?: Batch; error?: string }>
 }
@@ -114,7 +115,7 @@ export const useQr = create<S>((set, get) => {
         if (h.error) throw h.error
         const products: Record<string, Product> = {}; for (const r of p) products[r.code] = toProduct(r)
         snap = {
-          hospitals: (h.data ?? []).map((r: Row) => ({ id: r.id, name: r.name, code: r.code })), locs: l.map((r) => ({ id: r.id, hospitalId: r.hospital_id, floor: r.floor, ward: r.ward, bay: r.bay })), products,
+          hospitals: (h.data ?? []).map((r: Row) => ({ id: r.id, name: r.name, code: r.code, siteId: r.site_id ?? undefined })), locs: l.map((r) => ({ id: r.id, hospitalId: r.hospital_id, floor: r.floor, ward: r.ward, bay: r.bay, slots: r.slots ?? 1 })), products,
           history: (hist.data ?? []).map((r: Row) => ({ id: r.id, ts: new Date(r.created_at).getTime(), type: r.type, code: r.code, hospitalId: r.hospital_id ?? undefined, where: r.where_text || undefined, reason: r.reason ?? undefined, notes: r.notes ?? undefined, by: r.by_name, replaces: r.replaces ?? undefined })),
           batches: (b.data ?? []).map(toBatch), format: s.data ? { prefix: s.data.prefix, letters: s.data.letters, digits: s.data.digits } : DEFAULT_FORMAT, counters: Object.fromEntries((c.data ?? []).map((r: Row) => [r.series, r.last])),
         }
@@ -182,7 +183,8 @@ export const useQr = create<S>((set, get) => {
       if (p.status === 'in_use') return { ok: false, message: `${c} is already installed at ${placeText(st, p.place)}.` }
       if (p.status === 'retired') return { ok: false, message: `${c} has been retired and cannot be installed.` }
       if (p.status === 'removed') return { ok: false, message: `${c} was taken down. Register it again once it is back in stock.` }
-      { const taken = Object.values(st.products).find((x) => x.status === 'in_use' && x.place?.hospitalId === place.hospitalId && x.place.floor === place.floor && x.place.ward === place.ward && x.place.bay === place.bay); if (taken) return { ok: false, message: `${place.bay} already has ${taken.code}. Take it down first.` } }
+      { const bay = st.locs.find((l) => l.hospitalId === place.hospitalId && l.floor === (place.floor ?? '') && l.ward === place.ward && l.bay === place.bay); const there = bay ? bayItems(st.products, bay) : []
+        if (bay && there.length >= slotsOf(bay)) return { ok: false, message: fullMessage(bay, there) } }
       push({ id: uid(), org: st.org, kind: 'install', at: Date.now(), code: c, args: { code: c, hospital: place.hospitalId, floor: place.floor, ward: place.ward, bay: place.bay, replaces: opts?.replaces }, text, state: 'pending' })
       return { ok: true, message: text, queued: !online }
     },
@@ -246,8 +248,16 @@ const byName = (a: string, b: string) => a.localeCompare(b, 'en-GB', { numeric: 
 const floorRank = (f: string) => { const t = f.toLowerCase(); if (/basement|lower/.test(t)) return -1; if (/ground/.test(t)) return 0; const n = t.match(/\d+/); return n ? +n[0] : 999 }
 export const sortFloors = (f: string[]) => [...f].sort((a, b) => floorRank(a) - floorRank(b) || byName(a, b))
 export const sortNames = (n: string[]) => [...n].sort(byName)
-/** The curtain hanging in a bay, if any. */
-export const inBay = (products: Record<string, Product>, l: Loc) => Object.values(products).find((p) => p.status === 'in_use' && p.place?.hospitalId === l.hospitalId && (p.place.floor ?? '') === l.floor && p.place.ward === l.ward && p.place.bay === l.bay)
+/** The curtains hanging in a bay, the one hung longest first. */
+export const bayItems = (products: Record<string, Product>, l: Loc) => Object.values(products).filter((p) => p.status === 'in_use' && p.place?.hospitalId === l.hospitalId && (p.place.floor ?? '') === l.floor && p.place.ward === l.ward && p.place.bay === l.bay).sort((a, b) => (a.installedAt ?? 0) - (b.installedAt ?? 0))
+export const slotsOf = (l: Loc) => l.slots || 1
+export const fullMessage = (l: Loc, there: Product[]) => (slotsOf(l) === 1 ? `${l.bay} already has ${there[0].code}. Take it down first.` : `${l.bay} is full (${there.length} of ${slotsOf(l)}). Take one down first.`)
+/** How full a set of bays is, counted in items. */
+export function fill(products: Record<string, Product>, locs: Loc[]) {
+  const by = locs.map((l) => ({ l, items: bayItems(products, l) })); const all = by.flatMap((x) => x.items)
+  const capacity = locs.reduce((a, l) => a + slotsOf(l), 0); const overdue = all.filter(isOverdue).length; const soon = all.filter(isDueSoon).length
+  return { bays: locs.length, capacity, hanging: all.length, free: by.reduce((a, x) => a + Math.max(0, slotsOf(x.l) - x.items.length), 0), overdue, soon, ok: all.length - overdue - soon, items: all }
+}
 
 export const placeText = (s: { hospitals: Hospital[] }, p?: Place) => (p ? [s.hospitals.find((h) => h.id === p.hospitalId)?.name, p.floor, p.ward, p.bay].filter(Boolean).join(' · ') : 'Not installed')
 export const daysLeft = (p: Product) => (p.dueAt ? Math.ceil((p.dueAt - Date.now()) / DAY) : null)

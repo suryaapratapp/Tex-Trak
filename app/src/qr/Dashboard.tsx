@@ -1,14 +1,15 @@
 import { ArrowDownToLine, ArrowRight, Check, MapPin, Repeat2 } from 'lucide-react'
 import { Page } from '../components/ui'
 import { DaysChip, Section } from './ui'
-import { fmtDateTime, isDueSoon, isOverdue, placeText, REASONS, SOON_DAYS, useQr } from './store'
+import { fill, fmtDateTime, isDueSoon, isOverdue, placeText, REASONS, SOON_DAYS, useQr } from './store'
 import { go, useStore } from '../store'
 import { hasFeature } from '../sim/registry'
+import { openPlace } from '../lib/sites'
 
 export default function QrDashboard() {
   const st = useQr(); const role = useStore((s) => s.role); const all = Object.values(st.products); const inUse = all.filter((p) => p.status === 'in_use')
   const due = all.filter((p) => isOverdue(p) || isDueSoon(p)).sort((a, b) => (a.dueAt ?? 0) - (b.dueAt ?? 0))
-  const byH = st.hospitals.map((h) => ({ h, n: inUse.filter((p) => p.place?.hospitalId === h.id).length, over: inUse.filter((p) => p.place?.hospitalId === h.id && isOverdue(p)).length, bays: st.locs.filter((l) => l.hospitalId === h.id).length }))
+  const byH = st.hospitals.map((h) => ({ h, n: inUse.filter((p) => p.place?.hospitalId === h.id).length, over: inUse.filter((p) => p.place?.hospitalId === h.id && isOverdue(p)).length, places: fill(st.products, st.locs.filter((l) => l.hospitalId === h.id)).capacity }))
   const kpi: [string, number, string][] = [['Hanging now', inUse.length, 'text-stone-900'], ['Overdue', all.filter(isOverdue).length, 'text-rose-600'], [`Due within ${SOON_DAYS} days`, all.filter(isDueSoon).length, 'text-amber-600'], ['In stock', all.filter((p) => p.status === 'registered').length, 'text-emerald-600']]
   const actions = ([['qrinstall', 'Hang a curtain', 'Scan it, tap its bay', <ArrowDownToLine key="a" size={24} />], ['qrtakedown', 'Take down', 'Scan, say why, swap', <Repeat2 key="b" size={24} />], ['qrlocations', 'Ward chart', 'See every bay', <MapPin key="c" size={24} />]] as const).filter(([id]) => hasFeature(role, id))
   // what a new client still has to do before the first curtain can go up
@@ -30,7 +31,7 @@ export default function QrDashboard() {
         <div className="grid gap-5 xl:grid-cols-[1.2fr_1fr]">
           <div className="space-y-5">
             <Section title="Due or overdue" sub="Change these first">{due.length === 0 ? <p className="text-[14.5px] text-stone-400">Nothing is due in the next {SOON_DAYS} days.</p> : <ul className="divide-y divide-stone-100">{due.slice(0, 8).map((p) => <li key={p.code} className="flex items-center justify-between gap-3 py-3"><div><div className="mono text-[15px] font-bold">{p.code}</div><div className="text-[13.5px] text-stone-500">{placeText(st, p.place)}</div></div><DaysChip p={p} /></li>)}</ul>}</Section>
-            {byH.length > 0 && <Section title="Bays filled, by hospital"><div className="space-y-4">{byH.map(({ h, n, over, bays }) => <div key={h.id}><div className="mb-1.5 flex justify-between gap-3 text-[15px]"><b className="text-stone-900">{h.name}</b><span className="shrink-0 text-stone-500">{n} of {bays} bays{over ? <b className="ml-2 text-rose-600">{over} overdue</b> : null}</span></div><div className="h-3 overflow-hidden rounded-full bg-stone-100"><div className="h-full rounded-full bg-cyan-500" style={{ width: `${(n / Math.max(1, bays)) * 100}%` }} /></div></div>)}</div></Section>}</div>
+            {byH.length > 0 && <Section title="Curtains hanging, by location" sub="Choose one to see its wards"><div className="space-y-4">{byH.map(({ h, n, over, places }) => <button key={h.id} type="button" onClick={() => openPlace({ hospital: h.id })} className="block w-full rounded-xl text-left hover:bg-stone-50"><div className="mb-1.5 flex justify-between gap-3 text-[15px]"><b className="text-stone-900">{h.name}</b><span className="shrink-0 text-stone-500">{n} of {places}{over ? <b className="ml-2 text-rose-600">{over} overdue</b> : null}</span></div><div className="h-3 overflow-hidden rounded-full bg-stone-100"><div className="h-full rounded-full bg-cyan-500" style={{ width: `${Math.min(1, n / Math.max(1, places)) * 100}%` }} /></div></button>)}</div></Section>}</div>
           <Section title="Recent activity">{st.history.length === 0 ? <p className="text-[14.5px] text-stone-400">Nothing yet.</p> : <ul className="divide-y divide-stone-100">{st.history.slice(0, 10).map((h) => <li key={h.id} className="py-3 text-[14.5px]"><div><b className="mono">{h.code}</b> <span className="text-stone-600">{{ registered: 'registered', installed: 'hung', removed: `taken down${h.reason ? ` (${REASONS.find((r) => r.value === h.reason)?.label.toLowerCase()})` : ''}`, retired: 'retired' }[h.type]}</span></div><div className="text-[13px] text-stone-400">{h.where ? `${h.where} · ` : ''}{fmtDateTime(h.ts)} · {h.by}</div></li>)}</ul>}</Section>
         </div></>}
     </Page>)
