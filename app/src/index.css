@@ -232,7 +232,7 @@ button.bg-cyan-600, a.bg-cyan-600 { box-shadow: 0 0 0 1px rgb(255 255 255 / .22)
    Calm on phones: a still, quiet background, flat buttons and no sliding
    or glowing effects, so the thing to tap is the only thing asking for attention.
    ===================================================================== */
-.curtain-tabs { animation: none !important; }
+
 @media (max-width: 640px) {
   body::before { display: none; }
   body { background: #f4f6fa; }
@@ -292,3 +292,10 @@ button:focus-visible, a:focus-visible { outline: 2px solid #3b82f6; }
   button.bg-cyan-600:disabled { background-color: #93b4f5 !important; }
   button.bg-stone-900:not(.keep-flat) { background-color: #0f172a !important; }
 }
+
+/* ---- buttons coloured by meaning (see lib/intent.ts): stop and close in red, confirm and accept in green ---- */
+button[data-intent="no"]:not(:disabled) { background: #fff1f2 !important; background-image: none !important; color: #be123c !important; border: 1px solid #fecdd3 !important; box-shadow: none !important; }
+button[data-intent="no"]:not(:disabled):hover { background: #ffe4e6 !important; border-color: #fda4af !important; }
+button[data-intent="yes"]:not(:disabled) { background: #059669 !important; background-image: none !important; color: #fff !important; border: 1px solid #047857 !important; box-shadow: 0 1px 2px rgb(4 120 87 / .35), 0 4px 12px -4px rgb(5 150 105 / .45) !important; }
+button[data-intent="yes"]:not(:disabled):hover { background: #047857 !important; }
+button[data-intent="no"] svg, button[data-intent="yes"] svg { color: inherit; }

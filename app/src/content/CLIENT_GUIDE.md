@@ -73,7 +73,7 @@ Important events (for example a shipment dispatched or arrived, or something sav
 
 You can scan with the phone camera, with a Bluetooth or USB scanner (including a finger-worn **ring scanner**) that types into the screen, or by typing the code.
 
-1. Press **Scan with camera** (or **Start camera**) and point it at the label. On a phone the camera fills the screen.
+1. Press the **camera button** next to the code box (or **Start camera**) and point it at the label. On a phone the camera fills the screen.
 2. Press **Close camera** when you have finished. In a one-scan step it closes by itself once the code is accepted; a rejected code keeps it open so you can try again.
 
 **Tap-free** is the switch above every scan box, remembered on each phone.
@@ -114,7 +114,7 @@ Every scan is saved in a shared scan log.
 For products carrying a QR label, such as curtains.
 
 ### Set up before the first job (client administrator)
-1. **Set up wards and bays.** Open **Curtains → Locations** and press **Set up wards**. Add the hospital, then press **Add ward**: choose the floor, name the ward and say how many bays it has. **Items in each bay** says how many curtains a bay holds (1 unless you change it). In each ward, **+ Bays** adds more, **Items per bay** changes how many every bay in it holds, **Rename** changes its name or floor, and the small cross removes an empty bay. A bay or ward with a curtain in it cannot be removed, and a hospital with curtain records is kept. Press **Finish set-up** when done. You can still add many bays at once under *Import or export a list (Excel or CSV)* with the columns `Hospital, Code, Floor, Ward, Bay, Items` (`Code` and `Items` are optional).
+1. **Set up wards and bays.** Open **Curtains → Locations**. It opens with a list of your locations. Press **Set up wards and bays** on a location (or **Add location** for a new one). Add the hospital, then press **Add ward**: choose the floor, name the ward and say how many bays it has. **Items in each bay** says how many curtains a bay holds (1 unless you change it). In each ward, **+ Bays** adds more, **Items per bay** changes how many every bay in it holds, **Rename** changes its name or floor, and the small cross removes an empty bay. A bay or ward with a curtain in it cannot be removed, and a hospital with curtain records is kept. Press **Finish set-up** when done. You can still add many bays at once under *Import or export a list (Excel or CSV)* with the columns `Hospital, Code, Floor, Ward, Bay, Items` (`Code` and `Items` are optional).
 2. **Create labels.** Open **Curtains → Register labels** and press *Generate QR codes*.
    - Enter the product code and the **Product type** (optional, for example *Bed screen* or *Privacy curtain*; it defaults to *Curtain*), and how many labels you need (up to 50,000).
    - Check the code format, and press *Save format* if you changed it.
@@ -134,7 +134,7 @@ You need the permission for installing or taking down to do either. A bay takes 
 
 ### Fitters: hanging a curtain
 1. Open **Install** (the **Hang** tab).
-2. **Scan the curtain**: press *Scan with camera*, or type the code and press *Next*. A label that is not registered is refused; register it on **Register** first.
+2. **Scan the curtain**: press the camera button, or type the code and press *Next*. A label that is not registered is refused; register it on **Register** first.
 3. **Tap the bay it is going in** on the ward chart. Choose the hospital and floor first if you have more than one. A full bay is refused.
 
 ### Fitters: taking down and swapping
@@ -152,7 +152,7 @@ The tabs at the top of the curtain screens move between **Hang**, **Take down**,
 ### Checking the work (client administrator)
 - **Dashboard:** what is installed, overdue and due soon.
 - **Products:** search and filter by code, status, hospital or product type. Click a code to see its full history.
-- **Reports:** installations and take-downs by period, with a type column, exported to Excel or CSV.
+- **Reports:** eight reports, each with filters for period, product type and hospital, and Excel or CSV export: *By product type* (stock, hanging, overdue, activity, average days hung and changed on time), *Hung and taken down*, *Overdue and due soon*, *Take-down reasons*, *Wards and bays*, *Week by week*, *Stock in hand* and *How long curtains hang*.
 
 ### Messages you may see
 | Message | What to do |

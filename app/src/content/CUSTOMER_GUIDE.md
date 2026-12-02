@@ -56,7 +56,7 @@ For a bigger view, press **Open full map** under the map. It fills the phone scr
 
 **Step 1. Check what arrived.** The list shows what should be there. If everything is there, leave **All items arrived** selected. If not, press **A different number arrived** and type how many you have.
 
-**Step 2. Scan one product barcode.** Take **any one** product from the delivery. Press **Scan with camera**, allow the camera if your phone asks, and point it at the barcode on the label. If the camera does not work, type the number printed under the barcode and press **Check**. You see **Barcode matches** when it is right. **You cannot accept the delivery without this.**
+**Step 2. Scan one product barcode.** Take **any one** product from the delivery. Press the **Camera** button, allow the camera if your phone asks, and point it at the barcode on the label. If the camera does not work, type the number printed under the barcode and press **Check**. You see **Barcode matches** when it is right. **You cannot accept the delivery without this.**
 
 *If your items have QR labels,* you may instead choose **Scan the items** and scan each label. Anything not scanned is reported as missing. This also counts as the barcode step.
 

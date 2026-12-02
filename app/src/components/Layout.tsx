@@ -6,6 +6,7 @@ import { fmtClock, T0, T1 } from '../sim/engine'
 import { hasFeature, type Role } from '../sim/registry'
 import { ROLE_LABEL, useAuth } from '../lib/auth'
 import { alertsFor } from '../lib/scope'
+import { attentionCount, useAttention } from '../lib/liveAttention'
 import { Logo } from './Logo'
 import { GuidedTour } from './Tour'
 import { SyncBar } from './SyncBar'
@@ -81,7 +82,9 @@ export function Layout({ children }: { children: ReactNode }) {
     addEventListener('keydown', k); return () => removeEventListener('keydown', k)
   }, [])
   useEffect(() => { mainRef.current?.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior }) }, [page])
-  const open = alertsFor(role).filter((a) => a.t <= t && a.sev !== 'info' && a.sev !== 'low').length
+  const live = useAttention((a) => a.rows)
+  useEffect(() => { if (mode !== 'live' || !user) return; const go = () => { if (document.visibilityState === 'visible') void useAttention.getState().refresh(isSuper) }; go(); const i = setInterval(go, 60000); return () => clearInterval(i) }, [mode, user, isSuper])
+  const open = mode === 'live' ? attentionCount(live) : alertsFor(role).filter((a) => a.t <= t && a.sev !== 'info' && a.sev !== 'low').length
   useEffect(() => { let last = performance.now(); const id = setInterval(() => { const n = performance.now(); tick(n - last); last = n }, 100); return () => clearInterval(id) }, [tick])
   useEffect(() => { const f = () => set({ page: location.hash.slice(1) || 'command' }); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [set])
   useEffect(() => { const ok = allowedPages(role); if (!ok.includes(page)) go(ok.includes('command') ? 'command' : ok[0] ?? 'help') }, [role, page, mode, user, orgs])
@@ -135,11 +138,12 @@ export function Layout({ children }: { children: ReactNode }) {
           <div className="min-w-0 sm:hidden"><div className="truncate text-[17px] font-extrabold leading-tight text-stone-900">{pageTitle}</div><div className="truncate text-[11.5px] font-semibold text-stone-400">{role === 'superadmin' ? 'All clients' : org?.name}</div></div>
           <div className="hidden min-w-0 items-center gap-2 text-[14px] font-semibold sm:flex"><span className="live-dot shrink-0" style={{ background: role === 'superadmin' ? '#131a2e' : org?.color ?? '#5a46e0' }} /><span className="truncate text-stone-800">{role === 'superadmin' ? 'All clients' : org?.name}</span>{role !== 'superadmin' && org?.tagline && <span className="hidden truncate text-stone-500 sm:inline">· {org.tagline}</span>}</div>
           <div className="ml-auto flex items-center gap-2">
-            {!isCust && <button onClick={() => setFind(true)} aria-label="Search for a page" aria-haspopup="dialog" className="flex h-10 items-center gap-2 rounded-full border border-stone-200 bg-white px-3 text-[14px] font-semibold text-stone-600 hover:bg-stone-50 sm:h-11 sm:px-4"><Search size={17} /><span className="hidden sm:inline">Search or jump to…</span><kbd className="mono hidden rounded-md bg-stone-100 px-1.5 py-0.5 text-[11px] font-semibold text-stone-500 lg:inline">Ctrl K</kbd></button>}
+            {!isCust && <button onClick={() => setFind(true)} aria-label="Search for a page" aria-haspopup="dialog" className="hidden h-11 w-[260px] items-center gap-2.5 rounded-xl border border-stone-300 bg-white px-3.5 text-left text-[14.5px] font-medium text-stone-500 shadow-sm hover:border-cyan-500 hover:text-stone-700 sm:flex lg:w-[340px]"><Search size={18} className="shrink-0 text-cyan-700" /><span className="min-w-0 flex-1 truncate">Search pages, e.g. wards, register</span><kbd className="mono hidden rounded-md bg-stone-100 px-1.5 py-0.5 text-[11px] font-semibold text-stone-500 lg:inline">Ctrl K</kbd></button>}
             {mode === 'demo' && <span className="rounded-full bg-amber-100 px-3 py-1 text-[12.5px] font-bold uppercase tracking-wide text-amber-900" title="Everything you see is an example day. Nothing here is real.">Demo data</span>}
             {isSuper && <div className="hidden rounded-lg bg-stone-100 p-0.5 sm:flex" title="Choose between your real data and the built-in example day">{(['live', 'demo'] as const).map((m) => <button key={m} onClick={() => set({ mode: m })} className={`rounded-md px-3 py-1.5 text-[13px] font-medium ${mode === m ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-500 hover:text-stone-800'}`}>{m === 'live' ? 'Live data' : 'Demo data'}</button>)}</div>}
           </div>
         </header>
+        {!isCust && <div className="border-b border-stone-200/70 bg-white/90 px-3 py-2 sm:hidden"><button onClick={() => setFind(true)} aria-label="Search for a page" aria-haspopup="dialog" className="flex h-12 w-full items-center gap-3 rounded-xl border border-stone-300 bg-white px-4 text-left text-[15.5px] font-medium text-stone-500"><Search size={19} className="shrink-0 text-cyan-700" /><span className="truncate">Search pages, e.g. wards, register</span></button></div>}
         <main ref={mainRef} className={`scroll-thin min-h-0 flex-1 overflow-y-auto ${mode === 'demo' ? 'pb-44 xl:pb-28' : isCust ? 'pb-4' : 'pb-28 xl:pb-8'}`}>{children}
           <footer className="mx-auto max-w-[1500px] px-4 pb-4 pt-1 text-center text-[13px] font-semibold text-stone-400 sm:px-8 sm:pb-6 sm:pt-2">Tex-Trak · Developed by CIRCAI LTD</footer></main>
         {!isCust && <BottomNav role={role} active={active} onGo={nav} onMore={() => setMenu(true)} />}

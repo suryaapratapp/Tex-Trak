@@ -49,9 +49,9 @@ export function ScanField({ label, onScan, disabled, placeholder = 'Or type the 
   return (
     <div>
       <div className="mb-2 flex items-center justify-between gap-3"><span className="min-w-0 text-[14.5px] font-bold leading-snug text-stone-600">{label}</span><TapFreeSwitch /></div>
-      <button type="button" disabled={disabled} onClick={() => setCam(true)} className={`mb-2 flex w-full items-center justify-center gap-2 rounded-2xl bg-cyan-600 text-[17px] font-bold text-white disabled:bg-stone-200 disabled:text-stone-400 ${compact ? 'min-h-[46px]' : 'min-h-[54px]'}`}><Camera size={22} />Scan with camera</button>
       <form onSubmit={(e) => { e.preventDefault(); box.reset(); submit(v) }} className="flex gap-2">
         <input ref={ref} value={v} onChange={(e) => box.change(e.target.value)} onKeyDown={box.keyDown} disabled={disabled} placeholder={placeholder} aria-label={placeholder} autoComplete="off" autoCorrect="off" spellCheck={false} autoCapitalize="characters" enterKeyHint="done" className={`${inputCls} min-w-0 flex-1`} />
+        <button type="button" disabled={disabled} onClick={() => setCam(true)} aria-label="Scan with the camera" title="Scan with the camera" className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-stone-200 bg-white text-cyan-700 hover:bg-cyan-50 disabled:text-stone-300"><Camera size={20} /></button>
         <button disabled={disabled || !v.trim()} className="h-12 shrink-0 rounded-2xl bg-stone-200 px-5 text-[15px] font-bold text-stone-500 transition enabled:bg-cyan-600 enabled:text-white">{action}</button>
       </form>
       {!compact && <p className="mt-1.5 text-[12.5px] leading-snug text-stone-400">{box.tapFree ? 'Tap-free is on: camera and ring-scanner scans are logged straight away.' : `Tap-free is off: scan, check the code, then press ${action}.`}</p>}

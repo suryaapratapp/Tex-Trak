@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { BarChart3, Building2, Download, Layers, LayoutGrid, MapPin, Pencil, Plus, Trash2, Upload, X } from 'lucide-react'
+import { ArrowLeft, BarChart3, Building2, Download, Layers, LayoutGrid, MapPin, Pencil, Plus, Trash2, Upload, X } from 'lucide-react'
 import { Page } from '../components/ui'
 import { ask } from '../components/Confirm'
 import { hasFeature } from '../sim/registry'
@@ -11,6 +11,7 @@ import { csvRows } from '../lib/csv'
 import { ExportButtons } from '../components/FileButtons'
 import { SHEET_ACCEPT, tableText } from '../lib/sheet'
 import { usePhone } from '../lib/usePhone'
+import { useNet } from '../lib/offline'
 import { WardPlan } from './WardPlan'
 import { openPlace } from '../lib/sites'
 import { BaySheet } from './BaySheet'
@@ -23,8 +24,8 @@ const parseCsv = (t: string) => { const lines = t.split(/\r?\n/).filter((l) => l
 
 export default function Locations() {
   const st = useQr(); const { hospitals, locs, products, history, org } = st
-  const phone = usePhone(); const role = useStore((s) => s.role); const manage = hasFeature(role, 'qrlocations'); const canHang = hasFeature(role, 'qrinstall'); const canTakeDown = hasFeature(role, 'qrtakedown')
-  const [hid, setHid] = useState(() => rememberedHospital(org)); const [floorPick, setFloor] = useState(''); const [editing, setEditing] = useState(false)
+  const phone = usePhone(); const online = useNet((n) => n.online); const role = useStore((s) => s.role); const manage = hasFeature(role, 'qrlocations'); const canHang = hasFeature(role, 'qrinstall'); const canTakeDown = hasFeature(role, 'qrtakedown')
+  const [view, setView] = useState<'list' | 'chart'>('list'); const [q, setQ] = useState(''); const [hid, setHid] = useState(() => rememberedHospital(org)); const [floorPick, setFloor] = useState(''); const [editing, setEditing] = useState(false)
   const [open, setOpen] = useState<string | null>(null); const [form, setForm] = useState<LayoutForm | null>(null); const [holding, setHolding] = useState<string | null>(null); const [highlight, setHighlight] = useState<string | null>(null)
   const { flash, ok, err, clear } = useFlash(); const file = useRef<HTMLInputElement>(null); const plan = useRef<HTMLDivElement>(null)
   useEffect(() => { if (!highlight) return; const t = setTimeout(() => setHighlight(null), 6000); return () => clearTimeout(t) }, [highlight])
@@ -32,7 +33,7 @@ export default function Locations() {
   const hospital = hospitals.find((h) => h.id === hid) ?? hospitals[0]
   const mine = hospital ? locs.filter((l) => l.hospitalId === hospital.id) : []
   const floors = sortFloors([...new Set(mine.map((l) => l.floor))]); const floor = floors.includes(floorPick) ? floorPick : floors[0] ?? ''
-  const pickHospital = (id: string) => { setHid(id); setFloor(''); rememberHospital(org, id) }
+  const pickHospital = (id: string) => { setHid(id); setFloor(''); rememberHospital(org, id); setView('chart') }
   const sum = fill(products, mine)
   const totals = (
     <div className="grid grid-cols-4 gap-1.5 sm:gap-3">{([['Hanging', `${sum.hanging}/${sum.capacity}`, 'text-stone-900'], ['Free', String(sum.free), 'text-stone-900'], ['Soon', String(sum.soon), 'text-amber-600'], ['Overdue', String(sum.overdue), sum.overdue ? 'text-rose-600' : 'text-stone-900']] as const).map(([l, v, c]) => <div key={l} className="card px-1 py-2 text-center sm:py-4"><div className={`text-[19px] font-extrabold leading-none sm:text-[26px] ${c}`}>{v}</div><div className="mt-1 text-[11.5px] font-bold text-stone-600 sm:text-[13px]">{l}</div></div>)}</div>)
@@ -68,14 +69,35 @@ export default function Locations() {
         <ExportButtons name="locations" sheet="Locations" rows={exportRows} disabled={!locs.length} /></div></details>)
 
   return (
-    <Page title="Locations" sub="Hang and take down curtains, ward by ward">
+    <Page title="Locations" sub={view === 'list' ? 'Choose a location to hang or take down curtains, or to set it up' : 'Hang and take down curtains, ward by ward'}>
       <div className="space-y-2 sm:space-y-5">
         {flash && <Notice kind={flash.kind} onClose={clear}>{flash.text}</Notice>}
+        {!online && <Notice kind="info">You are offline. You can still hang and take down curtains, and they are sent when the connection returns. Changing wards, bays or locations needs a connection.</Notice>}
         {!hospital ? (
           <Section><div className="mx-auto max-w-md py-8 text-center"><Building2 className="mx-auto text-stone-300" size={40} /><h2 className="mt-3 text-[19px] font-extrabold text-stone-900">No hospitals yet</h2>
             <p className="mt-2 text-[14.5px] text-stone-500">{manage ? 'Add a hospital, then its wards and bays. You can then hang curtains by scanning them.' : 'Your administrator sets up hospitals, wards and bays.'}</p>
             {manage && <button onClick={() => setForm({ kind: 'hospital' })} className={`${btnPrimary} mt-5 inline-flex items-center gap-2`}><Plus size={18} />Add your first hospital</button>}</div></Section>
-        ) : <>
+        ) : view === 'list' ? <>
+          <div className="flex flex-wrap items-center gap-2">
+            {hospitals.length > 5 && <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search locations" aria-label="Search locations" className="h-12 min-w-0 flex-1 rounded-2xl border border-stone-300 bg-white px-4 text-[15px]" />}
+            {manage && <button disabled={!online} onClick={() => setForm({ kind: 'hospital' })} className={`${btnPrimary} ml-auto flex min-h-[48px] items-center gap-2 !px-4`}><Plus size={17} />Add location</button>}</div>
+          {(canHang || canTakeDown) && <Section><ScanField compact instant action="Find" label="Find a curtain from its label" onScan={(c) => void find(c)} disabled={!!open || !!form} known={() => Object.keys(useQr.getState().products)} /></Section>}
+          <ul className="grid gap-3 lg:grid-cols-2" aria-label="Locations">{hospitals.filter((h) => h.name.toLowerCase().includes(q.trim().toLowerCase())).map((h) => { const hs = fill(products, locs.filter((l) => l.hospitalId === h.id)); const wardCount = new Set(locs.filter((l) => l.hospitalId === h.id).map((l) => `${l.floor}|${l.ward}`)).size
+            const act = 'flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3.5 text-[14px] font-bold text-stone-700 hover:bg-stone-50'
+            return (
+              <li key={h.id} className="card p-4">
+                <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h2 className="truncate text-[17px] font-extrabold text-stone-900">{h.name}</h2><p className="mt-0.5 flex items-center gap-1.5 text-[13px] font-semibold text-stone-500"><MapPin size={13} />{h.siteId ? 'On the Live map' : 'Not on the map yet'}</p></div>
+                  <span className="shrink-0 rounded-full bg-stone-100 px-3 py-1 text-[13px] font-bold tabular-nums text-stone-700">{wardCount} ward{wardCount === 1 ? '' : 's'}</span></div>
+                <div className="mt-3 grid grid-cols-4 gap-2 text-center">{([['Hanging', `${hs.hanging}/${hs.capacity}`, 'text-stone-900'], ['Free', String(hs.free), 'text-stone-900'], ['Soon', String(hs.soon), hs.soon ? 'text-amber-600' : 'text-stone-900'], ['Overdue', String(hs.overdue), hs.overdue ? 'text-rose-600' : 'text-stone-900']] as const).map(([l, v, c]) => <div key={l} className="rounded-xl bg-stone-50 px-1 py-2"><div className={`text-[17px] font-extrabold tabular-nums ${c}`}>{v}</div><div className="text-[11.5px] font-semibold text-stone-500">{l}</div></div>)}</div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button onClick={() => pickHospital(h.id)} className={`${act} !border-cyan-600 !bg-cyan-600 !text-white hover:!bg-cyan-700`}><LayoutGrid size={15} />Ward chart</button>
+                  <button onClick={() => openPlace({ hospital: h.id })} className={act}><BarChart3 size={15} />Dashboard</button>
+                  {manage && <button disabled={!online} onClick={() => { pickHospital(h.id); setEditing(true) }} className={`${act} disabled:opacity-40`}><Layers size={15} />Set up wards and bays</button>}
+                  {manage && <button disabled={!online} onClick={() => setForm({ kind: 'hospital', hospital: h })} className={`${act} disabled:opacity-40`}><Pencil size={15} />Edit</button>}</div>
+              </li>) })}</ul>
+          {hospitals.length > 5 && !hospitals.some((h) => h.name.toLowerCase().includes(q.trim().toLowerCase())) && <p className="p-6 text-center text-[14.5px] text-stone-500">No location matches &ldquo;{q}&rdquo;.</p>}
+        </> : <>
+          <div><button onClick={() => { setView('list'); setEditing(false); setHolding(null) }} className="flex min-h-[44px] items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 text-[14.5px] font-bold text-stone-700 hover:bg-stone-50"><ArrowLeft size={16} />All locations</button></div>
           <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Hospital">{hospitals.map((h) => <button key={h.id} role="tab" aria-selected={h.id === hospital.id} onClick={() => pickHospital(h.id)} className={`min-h-[48px] shrink-0 rounded-2xl px-4 text-[15px] font-bold ${h.id === hospital.id ? 'bg-stone-900 text-white' : 'border border-stone-200 bg-white text-stone-700'}`}>{h.name}</button>)}
             {editing && <button onClick={() => setForm({ kind: 'hospital' })} className="flex min-h-[48px] shrink-0 items-center gap-1.5 rounded-2xl border-2 border-dashed border-cyan-400 px-4 text-[15px] font-bold text-cyan-800"><Plus size={16} />Hospital</button>}
             {manage && <button onClick={() => { setEditing(!editing); setHolding(null) }} aria-pressed={editing} className={`${editing ? btnPrimary : btnGhost} ml-auto flex min-h-[48px] shrink-0 items-center gap-2 !px-4`}>{editing ? <X size={16} /> : <LayoutGrid size={16} />}{editing ? 'Finish set-up' : 'Set up'}</button>}</div>
