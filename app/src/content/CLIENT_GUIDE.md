@@ -42,9 +42,13 @@ A client administrator can only give staff features that your company already ha
 The first time you sign in, **Help and training** is highlighted in the menu. This guide shows only the parts of Tex-Trak that your account can open. Your administrator chose your first password, so an alert asks you to change it: press **Change password** in the alert.
 
 ### Finding your way
+
+![Home: your first steps and the buttons for what you do most (example data)](/guide/home.png)
 Press **Search or jump to…** at the top of any screen (or **Ctrl + K**, or the **/** key) and type a few letters, such as *ward*, *register* or *password*. Choose a page with the arrow keys and Enter, or tap it. This is the quickest way to reach any page, including the ones tucked inside the menu sections. **Help and training** has its own search box, so you can look up any word in this guide.
 
 ### Signing in
+
+![My account: the Change password form at the bottom of the page](/guide/password.png)
 1. Open the Tex-Trak address your administrator gave you.
 2. Enter your **username** and **password**. Press *Show* to check what you typed.
 3. If sign-in fails, the message tells you why. If your company or your account has been switched off, the message says so. Contact your administrator or support.
@@ -116,6 +120,10 @@ Every scan is saved in a shared scan log.
 For products carrying a QR label, such as curtains.
 
 ### Set up before the first job (client administrator)
+
+![Locations opens as a list. Each location has Ward chart, Dashboard, Set up wards and bays, and Edit (example data)](/guide/locations.png)
+
+![Register labels: choose the product type, then scan or type each label (example data)](/guide/register.png)
 1. **Set up wards and bays.** Open **Curtains → Locations**. It opens with a list of your locations. Press **Set up wards and bays** on a location (or **Add location** for a new one). Add the hospital, then press **Add ward**: choose the floor, name the ward and say how many bays it has. **Items in each bay** says how many curtains a bay holds (1 unless you change it). In each ward, **+ Bays** adds more, **Items per bay** changes how many every bay in it holds, **Rename** changes its name or floor, and the small cross removes an empty bay. A bay or ward with a curtain in it cannot be removed, and a hospital with curtain records is kept. Press **Finish set-up** when done. You can still add many bays at once under *Import or export a list (Excel or CSV)* with the columns `Hospital, Code, Floor, Ward, Bay, Items` (`Code` and `Items` are optional).
 2. **Create labels.** Open **Curtains → Register labels** and press *Generate QR codes*.
    - Enter the product code and the **Product type** (optional, for example *Bed screen* or *Privacy curtain*; it defaults to *Curtain*), and how many labels you need (up to 50,000).
@@ -125,6 +133,8 @@ For products carrying a QR label, such as curtains.
 3. **Change-due time.** Set *Change due after (days)*. The default is 7.
 
 ### The ward chart (fitters)
+
+![The ward chart: every bay on a floor. Green is hanging, amber is due soon, red is overdue (example data)](/guide/chart.png)
 **Curtains → Locations** draws each floor as a plan: wards are rooms along a main corridor, and each box in a room is a bay. Green is up to date, amber needs changing within 2 days, red is overdue and a dashed box is empty.
 
 - **Hang a curtain:** tap an empty bay, then scan the curtain. Or scan the curtain first with **Scan any curtain** and tap the bay it goes in.
@@ -135,11 +145,15 @@ For products carrying a QR label, such as curtains.
 You need the permission for installing or taking down to do either. A bay takes curtains until it is full: a bay that holds 2 shows *1 of 2* with one hanging. If a bay is full and you look after the wards, open it and press **+** under *Curtains this bay holds*. You can also use the **Install** and **Take down** screens below.
 
 ### Fitters: hanging a curtain
+
+![Hang a curtain, step 1: scan or type the code, or press the small camera button (example data)](/guide/hang.png)
 1. Open **Install** (the **Hang** tab).
 2. **Scan the curtain**: press the camera button, or type the code and press *Next*. A label that is not registered is refused; register it on **Register** first.
 3. **Tap the bay it is going in** on the ward chart. Choose the hospital and floor first if you have more than one. A full bay is refused.
 
 ### Fitters: taking down and swapping
+
+![Take down: scan the curtain coming down, then say why (example data)](/guide/takedown.png)
 1. Open **Take down**.
 2. **Scan the curtain coming down**, or type its code. If the label cannot be read, find its bay on the **Ward chart**.
 3. Choose the reason (*Expired*, *Soiled* or *Damaged*), add a note if useful, and press **Take down**.
@@ -152,6 +166,12 @@ The tabs at the top of the curtain screens move between **Hang**, **Take down**,
 **Showing or hiding the Live map.** In **Super Admin → Clients**, each client has a **Live map** switch for everyone in it. Under *Accounts*, and on the **Team** page, each person has their own switch. The Super Admin can change any account; a client administrator can change their own staff. Hiding the map removes the screen from the menu and does not change any other access. It applies within about two minutes, or when the person comes back to Tex-Trak. It does not stop phone location recording.
 
 ### Checking the work (client administrator)
+
+![The curtain dashboard: totals and what to change first (example data)](/guide/dashboard.png)
+
+![Products: every curtain with search and filters (example data)](/guide/products.png)
+
+![Reports: eight reports with filters and Excel or CSV export (example data)](/guide/reports.png)
 - **Dashboard:** what is installed, overdue and due soon.
 - **Products:** search and filter by code, status, hospital or product type. Click a code to see its full history.
 - **Reports:** eight reports, each with filters for period, product type and hospital, and Excel or CSV export: *By product type* (stock, hanging, overdue, activity, average days hung and changed on time), *Hung and taken down*, *Overdue and due soon*, *Take-down reasons*, *Wards and bays*, *Week by week*, *Stock in hand* and *How long curtains hang*.
@@ -301,6 +321,8 @@ Shows your vehicles and people with their name, last seen time and battery, and 
 - Full detail is kept for 30 days. After that, only the positions are kept.
 
 ### Alerts
+
+![Alerts: problems that need attention, each with a button to deal with it (example data)](/guide/alerts.png)
 Lists things that need attention, with what to do first.
 
 ### Privacy

@@ -20,6 +20,8 @@ function Doc({ src }: { src: string }) {
     const l = lines[i]
     if (l.startsWith('```')) { const code: string[] = []; i++; while (i < lines.length && !lines[i].startsWith('```')) code.push(lines[i++]); i++; out.push(<pre key={k++} className="mono my-4 overflow-x-auto rounded-lg bg-stone-50 p-4 text-[13px] leading-relaxed text-stone-700">{code.join('\n')}</pre>); continue }
     if (/^#{1,3} /.test(l)) { const n = l.match(/^#+/)![0].length; const t = l.replace(/^#+ /, ''); const cls = n === 1 ? 'mt-2 text-[30px] font-semibold tracking-tight' : n === 2 ? 'mt-10 border-t border-stone-200 pt-8 text-[22px] font-semibold tracking-tight' : 'mt-6 text-[17px] font-semibold'; out.push(n === 1 ? <h1 key={k++} id={slug(t)} className={cls}>{t}</h1> : n === 2 ? <h2 key={k++} id={slug(t)} className={cls}>{t}</h2> : <h3 key={k++} id={slug(t)} className={cls}>{t}</h3>); i++; continue }
+    const img = l.match(/^!\[([^\]]*)\]\(([^)]+)\)\s*$/)
+    if (img) { out.push(<figure key={k++} className="my-5 w-fit max-w-full"><img src={img[2]} alt={img[1]} loading="lazy" width={400} className="block h-auto w-[min(100%,340px)] rounded-xl border border-stone-200 shadow-sm" />{img[1] && <figcaption className="mt-2 max-w-[340px] text-[13px] leading-snug text-stone-500">{img[1]}</figcaption>}</figure>); i++; continue }
     if (l.trim() === '---') { i++; continue }
     if (l.startsWith('|')) {
       const rows: string[][] = []; while (i < lines.length && lines[i].startsWith('|')) { if (!/^\|[\s:|-]+\|$/.test(lines[i])) rows.push(lines[i].split('|').slice(1, -1).map((c) => c.trim())); i++ }
@@ -31,7 +33,7 @@ function Doc({ src }: { src: string }) {
       const Tag = ordered ? 'ol' : 'ul'; out.push(<Tag key={k++} className={`my-3 space-y-1.5 pl-6 text-[15px] leading-relaxed text-stone-700 ${ordered ? 'list-decimal' : 'list-disc'}`}>{items.map((it, j) => <li key={j} className={it.d ? 'ml-5 list-[circle]' : ''}>{inline(it.t)}</li>)}</Tag>); continue
     }
     if (l.trim() === '') { i++; continue }
-    const para: string[] = [l]; i++; while (i < lines.length && lines[i].trim() !== '' && !/^(#|```|\||---|\s*([-*]|\d+\.) )/.test(lines[i])) para.push(lines[i++])
+    const para: string[] = [l]; i++; while (i < lines.length && lines[i].trim() !== '' && !/^(#|```|\||---|!\[|\s*([-*]|\d+\.) )/.test(lines[i])) para.push(lines[i++])
     out.push(<p key={k++} className="my-3 text-[15px] leading-relaxed text-stone-700">{inline(para.join(' '))}</p>)
   }
   return <>{out}</>
@@ -62,6 +64,7 @@ export default function Help() {
     const words = q.toLowerCase().split(/\s+/).filter((w) => w.length > 1); if (!words.length) return []
     const out: { section: string; text: string }[] = []; let section = ''
     for (const raw of md.split('\n')) {
+      if (raw.startsWith('![')) continue
       if (/^#{1,3} /.test(raw)) { section = raw.replace(/^#+ /, ''); continue }
       const text = raw.replace(/[*`|]/g, ' ').replace(/^\s*([-]|\d+\.) /, '').replace(/\s+/g, ' ').trim()
       if (text && words.every((w) => text.toLowerCase().includes(w))) out.push({ section: section || 'Introduction', text: text.length > 160 ? `${text.slice(0, 157)}…` : text })
