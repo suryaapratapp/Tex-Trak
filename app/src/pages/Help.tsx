@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Printer, Search } from 'lucide-react'
 import { Page } from '../components/ui'
@@ -7,6 +7,8 @@ import clientMd from '../content/CLIENT_GUIDE.md?raw'
 import customerMd from '../content/CUSTOMER_GUIDE.md?raw'
 import { useAuth } from '../lib/auth'
 import { useStore } from '../store'
+import { allowedPages } from '../components/Layout'
+import { markHelpSeen } from '../lib/helpSeen'
 
 const inline = (t: string): ReactNode[] => t.split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*)/g).map((x, i) => x.startsWith('**') ? <b key={i} className="font-semibold text-stone-900">{x.slice(2, -2)}</b> : x.startsWith('`') ? <code key={i} className="mono rounded bg-stone-100 px-1.5 py-0.5 text-[0.88em]">{x.slice(1, -1)}</code> : x.startsWith('*') && x.length > 2 ? <i key={i}>{x.slice(1, -1)}</i> : <Fragment key={i}>{x}</Fragment>)
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
@@ -35,11 +37,24 @@ function Doc({ src }: { src: string }) {
   return <>{out}</>
 }
 
+/** The pages a guide chapter is about. A chapter is shown only when the person may open at least one of them. */
+const CHAPTER_PAGES: [RegExp, string[]][] = [
+  [/scan station/i, ['scan']], [/curtains/i, ['qrdash', 'qrproducts', 'qrinstall', 'qrtakedown', 'qrregister', 'qrlocations', 'qrreports']], [/warehouse/i, ['whdash', 'whscan', 'whitems', 'whlocations', 'whledger', 'whreceive', 'whissue', 'whpack', 'whorders', 'whcount']],
+  [/laundry|rfid/i, ['planner', 'inventory', 'twin']], [/shipments|transport/i, ['shipments']], [/live map|alerts/i, ['map', 'alerts']], [/^\d+\. team/i, ['team']],
+]
+/** Removes the chapters of modules this person cannot open. The introduction and general chapters always stay. */
+export function guideFor(md: string, pages: string[]): string {
+  const parts = md.split(/\n(?=## )/)
+  return parts.filter((p) => { if (!p.startsWith('## ')) return true; const title = p.split('\n')[0].replace('## ', ''); const rule = CHAPTER_PAGES.find(([re]) => re.test(title)); return !rule || rule[1].some((id) => pages.includes(id)) }).join('\n')
+}
+
 export default function Help() {
   // Only the Super Admin (not while previewing a client) sees the full set-up guide; everyone else gets the client guide.
   const isSuper = useAuth((a) => a.user?.role === 'superadmin') && useStore((x) => x.role) === 'superadmin'
   const orgs = useAuth((a) => a.orgs); const role = useStore((x) => x.role); const isCust = !isSuper && orgs.find((o) => o.id === role)?.kind === 'customer'
-  const md = isSuper ? adminMd : isCust ? customerMd : clientMd; const label = isSuper ? 'Training guide' : isCust ? 'Delivery guide' : 'User guide'
+  const user = useAuth((a) => a.user); useEffect(() => { if (user) void markHelpSeen(user.id) }, [user])
+  const mode = useStore((x) => x.mode); const pages = useMemo(() => allowedPages(role), [role, mode, user, orgs])
+  const md = useMemo(() => isSuper ? adminMd : isCust ? customerMd : guideFor(clientMd, pages), [isSuper, isCust, pages]); const label = isSuper ? 'Training guide' : isCust ? 'Delivery guide' : 'User guide'
   const toc = md.split('\n').filter((l) => l.startsWith('## ')).map((l) => l.replace('## ', ''))
   const [q, setQ] = useState('')
   /** Lines of the guide that contain what was typed, each with the heading it sits under. */

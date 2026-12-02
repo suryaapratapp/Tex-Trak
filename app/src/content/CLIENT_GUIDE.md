@@ -39,6 +39,8 @@ A client administrator can only give staff features that your company already ha
 
 ## 2. Getting started
 
+The first time you sign in, **Help and training** is highlighted in the menu. This guide shows only the parts of Tex-Trak that your account can open.
+
 ### Finding your way
 Press **Search or jump to…** at the top of any screen (or **Ctrl + K**, or the **/** key) and type a few letters, such as *ward*, *register* or *password*. Choose a page with the arrow keys and Enter, or tap it. This is the quickest way to reach any page, including the ones tucked inside the menu sections. **Help and training** has its own search box, so you can look up any word in this guide.
 
@@ -285,7 +287,7 @@ Every step is kept in the shipment's history. A shipment can be cancelled before
 Under the map of a delivery, **Open full map** shows it in a large window (the whole screen on a phone), with **Whole route** and **Where it is now** or **Last position** buttons. Press **Close**, press Esc or click outside the window to go back.
 
 ### Live map
-The filters across the top show only what your client has: **GNSS trackers**, **Vehicles** and **People**. Tick any mix of them (there are *Show all* and *Clear* buttons); the screen remembers your choice. A person is one entry, whether they are on a phone, a computer browser or both, and a small phone or laptop icon on their pin and in the list says which. Each kind has its own colour and shape. **Open full map** shows the map large, with a button to see everything at once. Press a pin or name under **Locations** to open that location's dashboard.
+The filters across the top show only what your client has: **GNSS trackers**, **Vehicles** and **People**. Tick any mix of them (there are *Show all* and *Clear* buttons); the screen remembers your choice. A person is one entry, whether they are on a phone, a computer browser or both (a computer shows only while that person is signed in on it, and nobody else can report from it), and a small phone or laptop icon on their pin and in the list says which. Each kind has its own colour and shape. **Open full map** shows the map large, with a button to see everything at once. Press a pin or name under **Locations** to open that location's dashboard.
 
 ### Your locations (client administrators)
 - **Add a location:** on **Live map** press **Add location**, then click the map where it is, or choose *Use an address instead*. You can also use **Sites** in the menu, or *Add a new site* while booking a shipment. Give it a name and type and check the pin. The radius is how close a tracker must be to count as arrived.

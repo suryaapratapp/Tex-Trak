@@ -12,6 +12,7 @@ import { GuidedTour } from './Tour'
 import { SyncBar } from './SyncBar'
 import { useQr } from '../qr/store'
 import { QuickFind, type FindItem } from './QuickFind'
+import { useHelpSeen } from '../lib/helpSeen'
 
 interface NavItem { sub?: string; id: string; label: string; icon: ReactNode; adminOnly?: boolean; teamOnly?: boolean; siteAdmin?: boolean; always?: boolean; demoOnly?: boolean }
 interface Group { title: string; icon: ReactNode; items: NavItem[] }
@@ -42,6 +43,16 @@ const FIND_WORDS: Record<string, string> = {
   twin: 'facilities floors rooms building', whdash: 'warehouse stock dashboard', whscan: 'warehouse smart scan', whitems: 'stock items products sku import excel', whlocations: 'shelves bins zones warehouse import excel', whledger: 'movements history audit export',
   whreceive: 'goods in receive deliveries stock', whissue: 'goods out issue send stock', whpack: 'pack order', whorders: 'orders', whcount: 'cycle count stock take', sites: 'sites locations hospitals customers addresses add place map pin',
   team: 'team users staff accounts passwords add people', help: 'help guide training how to instructions support manual', account: 'my account password sign out profile details change', admin: 'super admin clients setup', status: 'device status trackers readers health online',
+}
+/** What each page is for. Shown when the pointer rests on its name in the menu. */
+const NAV_TIPS: Record<string, string> = {
+  command: 'Your starting page: what needs doing today', map: 'See where people, phones and vehicles are right now', scan: 'Scan a code to look it up or record it', alerts: 'Problems that need attention, such as overdue curtains',
+  qrdash: 'Curtain totals: hanging, overdue and due soon', qrproducts: 'Every curtain and product type, with search', qrinstall: 'Scan a curtain and put it in a bay', qrtakedown: 'Take a curtain down, say why, and swap it', qrregister: 'Bring newly labelled curtains onto the system', qrlocations: 'Your locations, wards and bays', qrreports: 'Reports you can filter and download',
+  whdash: 'Warehouse stock summary', whscan: 'Scan any stock code and see what to do', whinsights: 'What is moving, and what is running low', whitems: 'Every stock item', whlocations: 'Shelves, bins and zones', whledger: 'Every stock movement, with who and when', whlabels: 'Print labels for stock',
+  whreceive: 'Book stock in', whissue: 'Book stock out', whpack: 'Pack an order', whorders: 'Customer orders', whunpack: 'Break a pack into its items', whmove: 'Move stock to another place', whstock: 'Record damaged items and repairs', whcount: 'Count stock and fix differences',
+  planner: 'Laundry loads that are due', inventory: 'Tagged laundry items', twin: 'Facilities, floors and rooms', lifecycle: 'A day in the life of the linen (example data)', shipments: 'Book and follow deliveries', assets: 'Community assets (example data)',
+  provenance: 'Proof of recycling (example data)', esg: 'Environmental impact (example data)', admin: 'Clients and set-up (Super Admin only)', status: 'Whether trackers and readers are online', sites: 'Hospitals, depots and other places', team: 'Add people and choose what they can open',
+  help: 'Guides and training for what you can use', account: 'Your details, password and location sharing',
 }
 /** Every page this person may open, for the search box. */
 export const navItems = (role: Role): FindItem[] => [
@@ -82,7 +93,8 @@ export function Layout({ children }: { children: ReactNode }) {
     addEventListener('keydown', k); return () => removeEventListener('keydown', k)
   }, [])
   useEffect(() => { mainRef.current?.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior }) }, [page])
-  const live = useAttention((a) => a.rows)
+  const live = useAttention((a) => a.rows); const welcome = useHelpSeen((h) => h.welcome)
+  useEffect(() => { if (user) void useHelpSeen.getState().check(user) }, [user])
   useEffect(() => { if (mode !== 'live' || !user) return; const go = () => { if (document.visibilityState === 'visible') void useAttention.getState().refresh(isSuper) }; go(); const i = setInterval(go, 60000); return () => clearInterval(i) }, [mode, user, isSuper])
   const open = mode === 'live' ? attentionCount(live) : alertsFor(role).filter((a) => a.t <= t && a.sev !== 'info' && a.sev !== 'low').length
   useEffect(() => { let last = performance.now(); const id = setInterval(() => { const n = performance.now(); tick(n - last); last = n }, 100); return () => clearInterval(id) }, [tick])
@@ -98,7 +110,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <button onClick={() => nav(hasFeature(role, 'command') ? 'command' : hasFeature(role, 'shipments') ? 'shipments' : 'help')} className="flex items-center gap-3 px-6 pb-5 pt-6"><span className="logo-glow"><Logo size={42} /></span><span className="text-left"><span className="block text-[20px] font-semibold leading-none tracking-tight text-stone-900">Tex-Trak</span><span className="mt-1 block text-[11.5px] font-semibold text-stone-400">Track · Trace · Prove</span></span></button>
       <nav className="scroll-thin min-h-0 flex-1 space-y-1 overflow-y-auto px-3 pb-4 pt-1">
         {GROUPS.map((g) => { const items = g.items.filter((i) => visible(i, role)); if (!items.length) return null
-          const has = items.some((i) => i.id === active); const flat = g.title === 'Overview'; const closed = !flat && shut.includes(g.title) && !has; const ac = ACCENT[g.title] ?? '#6a57e6'
+          const has = items.some((i) => i.id === active); const flat = g.title === 'Overview'; const closed = !flat && shut.includes(g.title) && !has && !(welcome && items.some((x) => x.id === 'help')); const ac = ACCENT[g.title] ?? '#6a57e6'
           const badge = g.title === 'Overview' ? 0 : items.length
           return (
           <div key={g.title} style={{ '--ac': ac } as React.CSSProperties} className={flat ? 'pb-2' : ''}>
@@ -111,9 +123,10 @@ export function Layout({ children }: { children: ReactNode }) {
             {!closed && <div className={flat ? '' : 'ml-[22px] mt-0.5 mb-1.5 border-l-2 pl-2'} style={flat ? undefined : { borderColor: `${ac}33` }}>
               {items.map((i, n) => (<div key={i.id}>
                 {i.sub && <div className={`px-3 pb-1 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-stone-400 ${n ? 'pt-3' : 'pt-1'}`}>{i.sub}</div>}
-                <button onClick={() => nav(i.id)} className={`nav-item relative flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[14px] font-medium transition ${active === i.id ? 'nav-active font-semibold text-stone-900' : 'text-stone-600 hover:translate-x-0.5 hover:bg-white/80 hover:text-stone-900'}`}>
+                <button onClick={() => nav(i.id)} title={NAV_TIPS[i.id]} className={`nav-item ${i.id === 'help' && welcome ? 'help-welcome' : ''} relative flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[14px] font-medium transition ${active === i.id ? 'nav-active font-semibold text-stone-900' : 'text-stone-600 hover:translate-x-0.5 hover:bg-white/80 hover:text-stone-900'}`}>
                   {active === i.id && <i className="nav-bar absolute -left-[11px] top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full" style={{ background: ac }} />}
                   <span style={{ color: active === i.id ? ac : undefined }} className={active === i.id ? '' : 'text-stone-400'}>{i.icon}</span><span className="flex-1">{i.label}</span>
+                  {i.id === 'help' && welcome && <span className="rounded-full bg-cyan-600 px-2 text-[10.5px] font-bold leading-4 text-white">Start here</span>}
                   {i.id === 'alerts' && open > 0 && <span className="rounded-full bg-rose-500 px-1.5 text-[10.5px] font-bold leading-4 text-white">{open}</span>}
                 </button></div>))}</div>}
           </div>) })}
@@ -133,6 +146,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         {isSuper && role !== 'superadmin' && <div className="flex flex-wrap items-center justify-center gap-3 bg-amber-100 px-4 py-2 text-[14px] font-semibold text-amber-900"><Eye size={16} /> Previewing as {org?.name ?? role}. This is exactly what their users can see.<button onClick={() => setRole('superadmin')} className="rounded-full bg-amber-900 px-3.5 py-1 text-[13px] font-bold text-white">Exit preview</button></div>}
         <SyncBar />
+        {welcome && page !== 'help' && <div role="status" className="flex flex-wrap items-center justify-center gap-3 border-b border-cyan-200 bg-cyan-50 px-4 py-2.5 text-[14.5px] font-semibold text-cyan-900"><BookOpen size={17} className="shrink-0" /><span>Welcome to Tex-Trak. Start with <b>Help and training</b>: a short guide to the things you can do here.</span><button onClick={() => nav('help')} title="Open the guide for the parts of Tex-Trak you can use" className="rounded-full bg-cyan-700 px-4 py-1.5 text-[13.5px] font-bold text-white hover:bg-cyan-800">Open Help and training</button></div>}
         <header className="top-glass relative z-10 flex items-center gap-3 border-b border-stone-200/70 px-3 py-2 sm:px-4 sm:py-3.5 xl:px-8">
           <button onClick={() => setMenu(true)} className={`place-items-center rounded-full border border-stone-200 xl:hidden ${isCust ? 'order-last ml-1 flex h-12 shrink-0 items-center gap-2 bg-white px-4 text-[16px] font-extrabold text-stone-900' : 'grid h-10 w-10'}`} aria-label="Menu"><Menu size={isCust ? 22 : 18} />{isCust && 'Menu'}</button>
           <div className="min-w-0 sm:hidden"><div className="truncate text-[17px] font-extrabold leading-tight text-stone-900">{pageTitle}</div><div className="truncate text-[11.5px] font-semibold text-stone-400">{role === 'superadmin' ? 'All clients' : org?.name}</div></div>

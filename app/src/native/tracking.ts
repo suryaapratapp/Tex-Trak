@@ -48,7 +48,12 @@ async function onPoint(l: { latitude: number; longitude: number; speed: number |
 export const hasConsent = async (uid: string) => !!(await kvGet<boolean>(consentKey(uid)))
 export async function giveConsent(uid: string) { await kvSet(consentKey(uid), true); useTracking.getState().setConsent(true) }
 
-function webDeviceId() { let id = localStorage.getItem('textrak-web-device'); if (!id) { id = `ph-web-${crypto.randomUUID().replace(/-/g, '').slice(0, 20)}`; localStorage.setItem('textrak-web-device', id) } return id }
+/** A browser's id contains the signed-in person's id, so each person on a shared computer is a separate device and nobody can report a location for someone else's sign-in. */
+function webDeviceId(uid: string) {
+  const key = `textrak-web-device:${uid}`; let id = localStorage.getItem(key)
+  if (!id) { id = `ph-web-${uid.replace(/-/g, '').slice(0, 12)}-${crypto.randomUUID().replace(/-/g, '').slice(0, 20)}`; localStorage.setItem(key, id) }
+  return id
+}
 
 /** Called after sign-in. On the phone: name this device after the user and record location, including with the screen off.
  *  In a web browser: the same, but only while the page is open (browsers do not allow background tracking). */
@@ -58,7 +63,7 @@ export async function startTracking(u: Profile) {
   try {
     let dev: string; let model: string
     if (isNative) { const id = (await Device.getId()).identifier; const info = await Device.getInfo(); dev = `ph-${id}`; model = [info.manufacturer, info.model].filter(Boolean).join(' ') || 'Android phone' }
-    else { dev = webDeviceId(); model = `Web browser (${(navigator.userAgent.match(/(Edg|Chrome|Firefox|Safari)\/?/) ?? ['browser'])[0].replace('/', '')})` }
+    else { dev = webDeviceId(u.id); model = `Web browser (${(navigator.userAgent.match(/(Edg|Chrome|Firefox|Safari)\/?/) ?? ['browser'])[0].replace('/', '')})` }
     useTracking.setState({ deviceId: dev })
     if (useNet.getState().online) await supabase.rpc('phone_register', { p_device: dev, p_model: model, p_note: isNative ? '' : 'web' })
   } catch { /* retried at the next sign-in or app start */ }
@@ -92,7 +97,11 @@ export async function stopTracking() {
   }
   if (webWatch !== null) navigator.geolocation.clearWatch(webWatch); webWatch = null
   if (timer) clearInterval(timer); timer = null
-  if (!isNative) await flushPoints()
+  if (!isNative) {
+    await flushPoints()
+    // leave the live map as soon as this person signs out
+    try { const dev = useTracking.getState().deviceId; if (dev && useNet.getState().online) await supabase.rpc('phone_stop', { p_device: dev }) } catch { /* it also drops off the map when no new points arrive */ }
+  }
   user = null; useTracking.setState({ state: 'off', phone: null, queued: 0 })
 }
 export const openLocationSettings = () => { try { void TT.openSettings() } catch { /* not available */ } }

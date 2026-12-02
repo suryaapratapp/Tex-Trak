@@ -40,6 +40,8 @@ Do these in order. Each step needs the one before it.
 
 ## 3. Everyone: signing in and the Android app
 
+A new account sees **Help and training** highlighted in the menu, with a banner, until they open it. The guide shows only the chapters for the modules that person can open.
+
 **Finding your way.** Press **Search or jump to…** at the top of any screen (or **Ctrl + K**, or the **/** key) and type a few letters, such as *ward*, *register* or *password*. Choose a page with the arrow keys and Enter, or tap it. **Help and training** has its own search box.
 
 **Web:** open the Tex-Trak address and sign in. Use *Show* to check your password as you type.
@@ -296,7 +298,7 @@ When a user signs in on the **Android app** and allows location:
 - Location is saved on the phone when there is no signal, and sent later.
 - It stops when the user signs out.
 
-On a **computer's web browser** the same works while the page is open, if the user allows it. Browsers cannot track in the background.
+On a **computer's web browser** the same works while the page is open, if the user allows it. Browsers cannot track in the background. A browser's location belongs to the person signed in on it: someone else cannot report from it or take it over, and it leaves the live map when that person signs out.
 
 **Privacy:** people are told what is recorded the first time they sign in, and can see the status in *My account*. Only administrators of the same client see the movement.
 

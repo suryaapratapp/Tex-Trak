@@ -18,6 +18,6 @@ export function WebLocationPrompt() {
   return (
     <div className="fixed bottom-[calc(96px+env(safe-area-inset-bottom,0px))] right-4 z-[80] sm:bottom-4 w-[min(380px,calc(100vw-2rem))] rounded-xl border border-stone-200 bg-white p-5 shadow-xl">
       <div className="flex items-start gap-3"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-cyan-50 text-cyan-700"><MapPin size={20} /></span>
-        <div><div className="text-[15.5px] font-semibold text-stone-900">Share this browser&rsquo;s location?</div><p className="mt-1 text-[13.5px] leading-relaxed text-stone-600">While Tex-Trak is open, your administrator can see where this browser is. It stops when you sign out or close the page. For tracking with the screen locked, use the Android app.</p></div></div>
+        <div><div className="text-[15.5px] font-semibold text-stone-900">Share this browser&rsquo;s location?</div><p className="mt-1 text-[13.5px] leading-relaxed text-stone-600">While Tex-Trak is open, your administrator can see where this browser is. Only you can share it, and only while you are signed in on it. It stops when you sign out or close the page. For tracking with the screen locked, use the Android app.</p></div></div>
       <div className="mt-4 flex gap-2"><button onClick={() => void answer(true)} className={`${btnPrimary} flex-1 !py-2.5`}>Allow</button><button onClick={() => void answer(false)} className={`${btnGhost} flex-1 !py-2.5`}>Not now</button></div></div>)
 }

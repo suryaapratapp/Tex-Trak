@@ -21,7 +21,7 @@ import { Notice, useFlash } from '../qr/ui'
 import { usePhone } from '../lib/usePhone'
 import { ukAddDays, ukDayKey, ukStartOf } from '../lib/tz'
 
-interface Dev { imei: string; name: string; kind: 'tracker' | 'phone'; model: string; org_id: string | null; active: boolean; battery_pct: number | null; last_seen: string | null }
+interface Dev { imei: string; name: string; kind: 'tracker' | 'phone'; model: string; org_id: string | null; active: boolean; on_now?: boolean; battery_pct: number | null; last_seen: string | null }
 interface Latest { imei: string; seen_at: string | null; fix_valid: boolean | null; satellites: number | null; battery_mv: number | null; gsm_signal: number | null; lat: number | null; lng: number | null; fix_ts: string | null; speed_kmh: number | null }
 type Day = { count: number; distance_m: number; moving_s: number; first_ts: string | null; last_ts: string | null; max_speed_kmh: number; points: [string, number, number, number][] }
 const colour = (age: number) => (age < 10 ? '#16a34a' : age < 60 ? '#e0a030' : '#94a3b8')
@@ -86,9 +86,9 @@ export default function LiveDevices() {
   const oldest = dayKey(new Date(Date.now() - (HISTORY_DAYS - 1) * 86400e3))
 
   const load = useCallback(async () => {
-    const [d, l, rh] = await Promise.all([supabase.from('trackers').select('imei,name,kind,model,org_id,active,battery_pct,last_seen').order('name'), supabase.rpc('device_latest'), supabase.rpc('device_rhythm')])
+    const [d, l, rh] = await Promise.all([supabase.from('trackers').select('*').order('name'), supabase.rpc('device_latest'), supabase.rpc('device_rhythm')])
     setRhythm(Object.fromEntries(((rh.data ?? []) as { imei: string; interval_min: string }[]).map((x) => [x.imei, Number(x.interval_min)])))
-    setDevs(((d.data ?? []) as Dev[]).filter((x) => x.active && (role === 'superadmin' || x.org_id === role)))
+    setDevs(((d.data ?? []) as Dev[]).filter((x) => x.active && x.on_now !== false && !(gearOf(x.model) === 'laptop' && (!x.last_seen || Date.now() - new Date(x.last_seen).getTime() > 20 * 60000)) && (role === 'superadmin' || x.org_id === role)))
     setLatest(Object.fromEntries(((l.data ?? []) as Latest[]).map((x) => [x.imei, x]))); setLoaded(true)
   }, [role])
   useEffect(() => { void load(); const id = setInterval(() => void load(), 10000); return () => clearInterval(id) }, [load])
