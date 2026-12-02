@@ -1,6 +1,6 @@
-import { Fragment, type ReactNode } from 'react'
+import { Fragment, useMemo, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { Printer } from 'lucide-react'
+import { Printer, Search } from 'lucide-react'
 import { Page } from '../components/ui'
 import adminMd from '../content/TRAINING.md?raw'
 import clientMd from '../content/CLIENT_GUIDE.md?raw'
@@ -41,8 +41,25 @@ export default function Help() {
   const orgs = useAuth((a) => a.orgs); const role = useStore((x) => x.role); const isCust = !isSuper && orgs.find((o) => o.id === role)?.kind === 'customer'
   const md = isSuper ? adminMd : isCust ? customerMd : clientMd; const label = isSuper ? 'Training guide' : isCust ? 'Delivery guide' : 'User guide'
   const toc = md.split('\n').filter((l) => l.startsWith('## ')).map((l) => l.replace('## ', ''))
+  const [q, setQ] = useState('')
+  /** Lines of the guide that contain what was typed, each with the heading it sits under. */
+  const hits = useMemo(() => {
+    const words = q.toLowerCase().split(/\s+/).filter((w) => w.length > 1); if (!words.length) return []
+    const out: { section: string; text: string }[] = []; let section = ''
+    for (const raw of md.split('\n')) {
+      if (/^#{1,3} /.test(raw)) { section = raw.replace(/^#+ /, ''); continue }
+      const text = raw.replace(/[*`|]/g, ' ').replace(/^\s*([-]|\d+\.) /, '').replace(/\s+/g, ' ').trim()
+      if (text && words.every((w) => text.toLowerCase().includes(w))) out.push({ section: section || 'Introduction', text: text.length > 160 ? `${text.slice(0, 157)}…` : text })
+      if (out.length >= 12) break
+    }
+    return out
+  }, [q, md])
+  const jump = (t: string) => { setQ(''); document.getElementById(slug(t))?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
   return (
     <Page title="Help and training" sub={isSuper ? 'How to set up and use Tex-Trak.' : isCust ? 'How to accept your deliveries.' : 'How to use Tex-Trak.'} right={<button onClick={() => window.print()} className="flex items-center gap-2 rounded-lg border border-stone-200 bg-white px-4 py-2.5 text-[14px] font-medium text-stone-700 hover:bg-stone-50"><Printer size={16} /> Print or save as PDF</button>}>
+      <div className="mb-4"><label className="relative block"><span className="sr-only">Search the guide</span><Search size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-stone-400" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search the guide, e.g. excel, ward, password" className="h-12 w-full rounded-2xl border border-stone-200 bg-white pl-11 pr-4 text-[16px] outline-none focus:border-cyan-500" /></label>
+        {q.trim().length > 1 && <div className="card mt-2 divide-y divide-stone-100 overflow-hidden" role="region" aria-label="Search results" aria-live="polite">{hits.length === 0 ? <p className="p-4 text-[14.5px] text-stone-500">Nothing in the guide matches &ldquo;{q.trim()}&rdquo;. Try one word, or contact surya@circai.co.uk.</p> : hits.map((h, i) => <button key={i} onClick={() => jump(h.section)} className="block w-full px-4 py-3 text-left hover:bg-stone-50"><span className="block text-[12.5px] font-bold uppercase tracking-wider text-cyan-700">{h.section}</span><span className="mt-0.5 block text-[14.5px] text-stone-700">{h.text}</span></button>)}</div>}
+        <details className="card mt-3 p-4 lg:hidden"><summary className="cursor-pointer text-[15px] font-bold text-stone-800">Contents</summary><div className="mt-2">{toc.map((t) => <button key={t} onClick={() => jump(t)} className="block min-h-[44px] w-full rounded-md px-2 py-2 text-left text-[14.5px] text-stone-700 hover:bg-stone-50">{t}</button>)}</div></details></div>
       <div className="grid items-start gap-8 lg:grid-cols-[240px_1fr]">
         <nav className="card sticky top-4 hidden p-4 lg:block"><div className="mb-2 px-2 text-[12px] font-semibold uppercase tracking-wider text-stone-400">Contents</div>{toc.map((t) => <a key={t} href={`#${slug(t)}`} onClick={(e) => { e.preventDefault(); document.getElementById(slug(t))?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} className="block rounded-md px-2 py-1.5 text-[13.5px] text-stone-600 hover:bg-stone-50 hover:text-stone-900">{t}</a>)}</nav>
         <article className="card max-w-[820px] p-8"><Doc src={md.replace(/^# .*\n/, '')} /></article>

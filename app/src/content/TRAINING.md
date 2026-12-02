@@ -40,6 +40,8 @@ Do these in order. Each step needs the one before it.
 
 ## 3. Everyone: signing in and the Android app
 
+**Finding your way.** Press **Search or jump to…** at the top of any screen (or **Ctrl + K**, or the **/** key) and type a few letters, such as *ward*, *register* or *password*. Choose a page with the arrow keys and Enter, or tap it. **Help and training** has its own search box.
+
 **Web:** open the Tex-Trak address and sign in. Use *Show* to check your password as you type.
 
 **Android app:**
@@ -58,7 +60,7 @@ If you forget your PIN, choose *Forgot your PIN? Sign in again*. You need intern
 ## 4. Curtains (QR) for Synergy
 
 ### Before the first job (client admin)
-1. **Set up wards and bays.** Open **Curtains → Locations** and press **Set up wards**. Add the hospital, then press **Add ward**: choose the floor, name the ward and say how many bays it has. **Items in each bay** says how many curtains a bay holds (1 unless you change it). In each ward, **+ Bays** adds more, **Items per bay** changes how many every bay holds (or tap one bay to change only that one), **Rename** changes its name or floor, and the small cross removes an empty bay. A bay or ward with a curtain in it cannot be removed, and a hospital with curtain records is kept. Press **Finish set-up** when done. You can still add many bays at once under *Import or export a list (CSV)* with the columns `Hospital, Code, Floor, Ward, Bay, Items` (`Code` and `Items` are optional).
+1. **Set up wards and bays.** Open **Curtains → Locations** and press **Set up wards**. Add the hospital, then press **Add ward**: choose the floor, name the ward and say how many bays it has. **Items in each bay** says how many curtains a bay holds (1 unless you change it). In each ward, **+ Bays** adds more, **Items per bay** changes how many every bay holds (or tap one bay to change only that one), **Rename** changes its name or floor, and the small cross removes an empty bay. A bay or ward with a curtain in it cannot be removed, and a hospital with curtain records is kept. Press **Finish set-up** when done. You can still add many bays at once under *Import or export a list (Excel or CSV)* with the columns `Hospital, Code, Floor, Ward, Bay, Items` (`Code` and `Items` are optional).
 2. **Generate labels.** Curtains → Register labels → *Generate QR codes*. If you have different kinds of curtain, write the **Product type** (for example *Bed screen* or *Privacy curtain*). It is optional and defaults to *Curtain*.
    - Product code and name, how many (up to 50,000).
    - Check the code format (prefix, letters, digits). Press *Save format* if you changed it.

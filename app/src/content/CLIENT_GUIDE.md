@@ -39,6 +39,9 @@ A client administrator can only give staff features that your company already ha
 
 ## 2. Getting started
 
+### Finding your way
+Press **Search or jump to…** at the top of any screen (or **Ctrl + K**, or the **/** key) and type a few letters, such as *ward*, *register* or *password*. Choose a page with the arrow keys and Enter, or tap it. This is the quickest way to reach any page, including the ones tucked inside the menu sections. **Help and training** has its own search box, so you can look up any word in this guide.
+
 ### Signing in
 1. Open the Tex-Trak address your administrator gave you.
 2. Enter your **username** and **password**. Press *Show* to check what you typed.
@@ -111,12 +114,12 @@ Every scan is saved in a shared scan log.
 For products carrying a QR label, such as curtains.
 
 ### Set up before the first job (client administrator)
-1. **Set up wards and bays.** Open **Curtains → Locations** and press **Set up wards**. Add the hospital, then press **Add ward**: choose the floor, name the ward and say how many bays it has. In each ward, **+ Bays** adds more, **Rename** changes its name or floor, and the small cross removes an empty bay. A bay or ward with a curtain in it cannot be removed, and a hospital with curtain records is kept. Press **Finish set-up** when done. You can still add many bays at once under *Import or export a list (CSV)* with the columns `Hospital, Code, Floor, Ward, Bay`.
+1. **Set up wards and bays.** Open **Curtains → Locations** and press **Set up wards**. Add the hospital, then press **Add ward**: choose the floor, name the ward and say how many bays it has. **Items in each bay** says how many curtains a bay holds (1 unless you change it). In each ward, **+ Bays** adds more, **Items per bay** changes how many every bay in it holds, **Rename** changes its name or floor, and the small cross removes an empty bay. A bay or ward with a curtain in it cannot be removed, and a hospital with curtain records is kept. Press **Finish set-up** when done. You can still add many bays at once under *Import or export a list (Excel or CSV)* with the columns `Hospital, Code, Floor, Ward, Bay, Items` (`Code` and `Items` are optional).
 2. **Create labels.** Open **Curtains → Register labels** and press *Generate QR codes*.
-   - Enter the product code and name, and how many labels you need (up to 50,000).
+   - Enter the product code and the **Product type** (optional, for example *Bed screen* or *Privacy curtain*; it defaults to *Curtain*), and how many labels you need (up to 50,000).
    - Check the code format, and press *Save format* if you changed it.
    - Choose **Yes, register them**, so fitters can use the labels straight away.
-   - Print the sheet, or download the CSV for your label printer. Printing is done from a computer.
+   - Print the sheet, or download the codes as Excel or CSV for your label printer. Printing is done from a computer.
 3. **Change-due time.** Set *Change due after (days)*. The default is 7.
 
 ### The ward chart (fitters)
@@ -127,12 +130,12 @@ For products carrying a QR label, such as curtains.
 - **Swap:** straight after taking one down, scan the replacement, or close to leave the bay empty.
 - **Find one:** scan any hanging curtain to open its bay.
 
-You need the permission for installing or taking down to do either. One bay holds one curtain. You can also use the **Install** and **Take down** screens below.
+You need the permission for installing or taking down to do either. A bay takes curtains until it is full: a bay that holds 2 shows *1 of 2* with one hanging. If a bay is full and you look after the wards, open it and press **+** under *Curtains this bay holds*. You can also use the **Install** and **Take down** screens below.
 
 ### Fitters: hanging a curtain
 1. Open **Install** (the **Hang** tab).
 2. **Scan the curtain**: press *Scan with camera*, or type the code and press *Next*. A label that is not registered is refused; register it on **Register** first.
-3. **Tap the bay it is going in** on the ward chart. Choose the hospital and floor first if you have more than one. A bay that already has a curtain is refused.
+3. **Tap the bay it is going in** on the ward chart. Choose the hospital and floor first if you have more than one. A full bay is refused.
 
 ### Fitters: taking down and swapping
 1. Open **Take down**.
@@ -148,15 +151,15 @@ The tabs at the top of the curtain screens move between **Hang**, **Take down**,
 
 ### Checking the work (client administrator)
 - **Dashboard:** what is installed, overdue and due soon.
-- **Products:** search and filter by code, status or hospital. Click a code to see its full history.
-- **Reports:** installations and take-downs by period, with CSV export.
+- **Products:** search and filter by code, status, hospital or product type. Click a code to see its full history.
+- **Reports:** installations and take-downs by period, with a type column, exported to Excel or CSV.
 
 ### Messages you may see
 | Message | What to do |
 |---|---|
 | *is not registered* | The label has not been registered. Ask your administrator to register it. |
 | *is already installed at…* | It is already fitted somewhere. Check you scanned the right label. |
-| *already has … Take it down first* | That bay already has a curtain. Take it down first. |
+| *already has … Take it down first* or *is full* | There is no room in that bay. Take a curtain down first, or raise the number the bay holds. |
 | *was taken down. Register it again* | It came down earlier. Register it again once it is back in stock. |
 | *saved on this phone* | You are offline. It will be sent automatically. |
 
@@ -282,11 +285,17 @@ Every step is kept in the shipment's history. A shipment can be cancelled before
 Under the map of a delivery, **Open full map** shows it in a large window (the whole screen on a phone), with **Whole route** and **Where it is now** or **Last position** buttons. Press **Close**, press Esc or click outside the window to go back.
 
 ### Live map
-The map shows **one kind of thing at a time**, so they are never mixed up. Use the tabs at the top: **GNSS trackers** (opens first), **Vehicles**, **Mobile phones**, **Laptops and browsers** and **People**. Each kind has its own colour, shape and picture, and its own list on the right.
+The filters across the top show only what your client has: **GNSS trackers**, **Vehicles** and **People**. Tick any mix of them (there are *Show all* and *Clear* buttons); the screen remembers your choice. A person is one entry, whether they are on a phone, a computer browser or both, and a small phone or laptop icon on their pin and in the list says which. Each kind has its own colour and shape. **Open full map** shows the map large, with a button to see everything at once. Press a pin or name under **Locations** to open that location's dashboard.
+
+### Your locations (client administrators)
+- **Add a location:** on **Live map** press **Add location**, then click the map where it is, or choose *Use an address instead*. You can also use **Sites** in the menu, or *Add a new site* while booking a shipment. Give it a name and type and check the pin. The radius is how close a tracker must be to count as arrived.
+- **Link curtain wards:** under *Curtain location*, choose a hospital, or create one with the same name. Its wards and bays then show on the location's dashboard.
+- **Change or remove:** use **Sites**. A site used by deliveries, RFID readers or item records cannot be removed. Moving a site or changing its radius changes where deliveries are drawn and when arrival is noticed.
+- **Location dashboard:** click a pin or a name on the Live map. It shows curtains hanging, overdue and due soon, the building ward by ward, the floor plan, eight weeks of work, shipments to and from the location, and where it is. A red number on a pin means curtains there are overdue.
 
 Shows your vehicles and people with their name, last seen time and battery, and your sites as coloured markers and zones.
 - **Click the map, then scroll** to zoom. Until you click, scrolling moves the page, so the page never gets stuck.
-- **Route history:** click a vehicle or person to see a day's route, with distance, time moving and top speed. Choose the day with the date box, the arrows, or *Today / Yesterday / 2 days ago*. *Download day (CSV)* saves the points.
+- **Route history:** click a vehicle or person to see a day's route, with distance, time moving and top speed. Choose the day with the date box, the arrows, or *Today / Yesterday / 2 days ago*. *Download day* saves the points as Excel or CSV.
 - Full detail is kept for 30 days. After that, only the positions are kept.
 
 ### Alerts
@@ -349,6 +358,16 @@ You will be asked to confirm before anything is switched off or removed.
 **If you are signed out while working,** for example because someone pressed *Sign out on every device* or your password was reset, Tex-Trak takes you to the sign-in page and says so. It checks when the server refuses a request, every two minutes and when you come back to it. Losing your connection does not sign you out. Curtain scans waiting to be sent stay on the device.
 
 **Sharing an account.** Several people can use the same username and password at the same time. **Sign out** ends only the phone or computer in your hand. **My account → Sign out on every device** ends them all, for example after a lost phone. Screens pick up other people's curtain scans within about 10 seconds. History shows the account's name, so people sharing one account cannot be told apart; give each person their own account if you need to know who did what.
+
+## 11. Excel and CSV files
+
+Every list you can import or export works as an **Excel (.xlsx)** file or a **CSV** file. Wherever you see **Export** or **Template** there is an *Excel* button and a *CSV* button. To import, choose an Excel or CSV file: Excel files are read from the first sheet, and the first row must be the headings in the template. Dates in Excel date cells are read correctly. Older `.xls` files are not accepted: in Excel use *Save As* and choose *Excel Workbook (.xlsx)*.
+
+Codes such as `007` keep their zeros in Excel exports, and nothing typed into Tex-Trak can run as a formula when you open a file. Lists up to 25 MB and 100,000 rows can be read.
+
+**Items per bay.** The locations list has an optional **Items** column: how many curtains each bay holds (1 when left out).
+
+**Product type.** *Register labels* has an optional **Product type** box that applies to every label registered in that run. You can also register a whole list by pressing **Import codes from Excel or CSV**; the codes go in the first column, or the column headed *Code*.
 
 For anything else: **surya@circai.co.uk**
 

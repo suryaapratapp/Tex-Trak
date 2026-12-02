@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Ellipsis, Activity, AlertTriangle, BarChart3, Boxes, Brain, Building2, Cpu, Eye, FileText, Home, Layers, Leaf, MapPin, Map, Menu, Pause, Play, Radar, Recycle, Repeat2, ScanLine, Settings2, Shield, Tag, Truck, UserCircle, Users, Workflow, ArrowDownToLine, QrCode, LogOut, UsersRound, BookOpen, ArrowLeftRight, ClipboardCheck, ChevronDown, History, MapPinned, Package, PackageMinus, PackageOpen, PackagePlus, ScanBarcode, Sparkles, Warehouse, Wrench } from 'lucide-react'
+import { Ellipsis, Activity, AlertTriangle, BarChart3, Boxes, Brain, Building2, Cpu, Eye, FileText, Home, Layers, Leaf, MapPin, Map, Menu, Pause, Play, Radar, Recycle, Repeat2, ScanLine, Settings2, Shield, Tag, Truck, UserCircle, Users, Workflow, ArrowDownToLine, QrCode, LogOut, UsersRound, BookOpen, ArrowLeftRight, ClipboardCheck, ChevronDown, Search, History, MapPinned, Package, PackageMinus, PackageOpen, PackagePlus, ScanBarcode, Sparkles, Warehouse, Wrench } from 'lucide-react'
 import { DownloadApp } from './DownloadApp'
 import { go, jump, SPEEDS, useStore } from '../store'
 import { fmtClock, T0, T1 } from '../sim/engine'
@@ -10,6 +10,7 @@ import { Logo } from './Logo'
 import { GuidedTour } from './Tour'
 import { SyncBar } from './SyncBar'
 import { useQr } from '../qr/store'
+import { QuickFind, type FindItem } from './QuickFind'
 
 interface NavItem { sub?: string; id: string; label: string; icon: ReactNode; adminOnly?: boolean; teamOnly?: boolean; siteAdmin?: boolean; always?: boolean; demoOnly?: boolean }
 interface Group { title: string; icon: ReactNode; items: NavItem[] }
@@ -32,6 +33,20 @@ const GROUPS: Group[] = [
 ]
 const JUMPS: [string, number][] = [['Morning delivery', 335], ['Recycling runs', 612], ['Day operations', 600], ['Evening collection', 1045], ['Decon processing', 1230], ['Next morning', 1760]]
 const visible = (i: NavItem, role: Role) => { const u = useAuth.getState().user; if (i.demoOnly && useStore.getState().mode === 'live') return false; if (i.always) return !!u; if (i.adminOnly) return u?.role === 'superadmin'; if (i.siteAdmin) { const id = u?.role === 'superadmin' ? (role === 'superadmin' ? '' : role) : u?.role === 'org_admin' ? u.org_id : ''; const o = useAuth.getState().orgs.find((x) => x.id === id); return !!o && o.kind !== 'customer' }; if (i.teamOnly) return u?.role === 'org_admin' && useAuth.getState().orgs.find((o) => o.id === u.org_id)?.kind !== 'customer'; return hasFeature(role, i.id) }
+/** Plain words people may type when they look for a page. */
+const FIND_WORDS: Record<string, string> = {
+  command: 'home start overview today', map: 'live map locations pins people trackers vehicles phones laptops where', scan: 'scan station camera barcode qr', alerts: 'warnings problems notifications', qrdash: 'curtains overview overdue due summary',
+  qrproducts: 'products curtains list types search codes filter', qrinstall: 'hang install fit curtain bay put up', qrtakedown: 'take down remove swap replace curtain', qrregister: 'register labels codes product type scan import excel new', qrlocations: 'wards bays hospital chart floors items capacity import export excel set up add',
+  qrreports: 'reports export excel csv installations take-downs history', qrlabels: 'generate print labels qr codes batch make', shipments: 'deliveries book send transport customer link tracking move', planner: 'laundry arrivals', inventory: 'laundry items rfid import excel list',
+  twin: 'facilities floors rooms building', whdash: 'warehouse stock dashboard', whscan: 'warehouse smart scan', whitems: 'stock items products sku import excel', whlocations: 'shelves bins zones warehouse import excel', whledger: 'movements history audit export',
+  whreceive: 'goods in receive deliveries stock', whissue: 'goods out issue send stock', whpack: 'pack order', whorders: 'orders', whcount: 'cycle count stock take', sites: 'sites locations hospitals customers addresses add place map pin',
+  team: 'team users staff accounts passwords add people', help: 'help guide training how to instructions support manual', account: 'my account password sign out profile details change', admin: 'super admin clients setup', status: 'device status trackers readers health online',
+}
+/** Every page this person may open, for the search box. */
+export const navItems = (role: Role): FindItem[] => [
+  ...GROUPS.flatMap((g) => g.items.filter((i) => visible(i, role)).map((i) => ({ id: i.id, label: i.label, group: g.title, icon: i.icon, words: FIND_WORDS[i.id] }))),
+  ...(hasFeature(role, 'qrlabels') ? [{ id: 'qrlabels', label: 'Generate QR codes', group: 'Curtains · QR', icon: <QrCode size={I} />, words: FIND_WORDS.qrlabels }] : []),
+]
 export const allowedPages = (role: Role) => GROUPS.flatMap((g) => g.items).filter((i) => visible(i, role)).map((i) => i.id)
   .concat(['item'], ['map', 'qrlocations', 'qrdash', 'sites'].some((f) => f === 'sites' ? GROUPS.some((g) => g.items.some((i) => i.siteAdmin && visible(i, role))) : hasFeature(role, f)) ? ['place'] : []).concat(hasFeature(role, 'qrlabels') ? ['qrlabels'] : [])
 
@@ -57,9 +72,14 @@ function BottomNav({ role, active, onGo, onMore }: { role: Role; active: string;
 export function Layout({ children }: { children: ReactNode }) {
   const { t, playing, speed, page, role, mode, set, setRole, tick } = useStore()
   const { user, orgs, signOut } = useAuth(); const isSuper = user?.role === 'superadmin'; const org = orgs.find((o) => o.id === role)
-  const [shut, setShut] = useState<string[]>(() => { try { const v = localStorage.getItem('nav-shut'); return v ? JSON.parse(v) : GROUPS.map((g) => g.title) } catch { return GROUPS.map((g) => g.title) } })
+  const [shut, setShut] = useState<string[]>(() => { try { const v = localStorage.getItem('nav-shut'); if (v) return JSON.parse(v) } catch { /* use the default */ } const mine = GROUPS.filter((g) => g.title !== 'Overview' && g.items.some((i) => visible(i, role))); return mine.length <= 3 ? [] : GROUPS.map((g) => g.title) })
   const flip = (t: string) => setShut((c) => { const n = c.includes(t) ? c.filter((x) => x !== t) : [...c, t]; try { localStorage.setItem('nav-shut', JSON.stringify(n)) } catch { /* ignore */ } return n })
-  const [menu, setMenu] = useState(false); const mainRef = useRef<HTMLElement>(null)
+  const [menu, setMenu] = useState(false); const mainRef = useRef<HTMLElement>(null); const [find, setFind] = useState(false)
+  useEffect(() => { // Ctrl or Command + K, or the / key outside a box, opens the search
+    const k = (e: KeyboardEvent) => { const t = e.target as HTMLElement | null; const typing = !!t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setFind((f) => !f) } else if (e.key === '/' && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); setFind(true) } }
+    addEventListener('keydown', k); return () => removeEventListener('keydown', k)
+  }, [])
   useEffect(() => { mainRef.current?.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior }) }, [page])
   const open = alertsFor(role).filter((a) => a.t <= t && a.sev !== 'info' && a.sev !== 'low').length
   useEffect(() => { let last = performance.now(); const id = setInterval(() => { const n = performance.now(); tick(n - last); last = n }, 100); return () => clearInterval(id) }, [tick])
@@ -115,6 +135,7 @@ export function Layout({ children }: { children: ReactNode }) {
           <div className="min-w-0 sm:hidden"><div className="truncate text-[17px] font-extrabold leading-tight text-stone-900">{pageTitle}</div><div className="truncate text-[11.5px] font-semibold text-stone-400">{role === 'superadmin' ? 'All clients' : org?.name}</div></div>
           <div className="hidden min-w-0 items-center gap-2 text-[14px] font-semibold sm:flex"><span className="live-dot shrink-0" style={{ background: role === 'superadmin' ? '#131a2e' : org?.color ?? '#5a46e0' }} /><span className="truncate text-stone-800">{role === 'superadmin' ? 'All clients' : org?.name}</span>{role !== 'superadmin' && org?.tagline && <span className="hidden truncate text-stone-500 sm:inline">· {org.tagline}</span>}</div>
           <div className="ml-auto flex items-center gap-2">
+            {!isCust && <button onClick={() => setFind(true)} aria-label="Search for a page" aria-haspopup="dialog" className="flex h-10 items-center gap-2 rounded-full border border-stone-200 bg-white px-3 text-[14px] font-semibold text-stone-600 hover:bg-stone-50 sm:h-11 sm:px-4"><Search size={17} /><span className="hidden sm:inline">Search or jump to…</span><kbd className="mono hidden rounded-md bg-stone-100 px-1.5 py-0.5 text-[11px] font-semibold text-stone-500 lg:inline">Ctrl K</kbd></button>}
             {mode === 'demo' && <span className="rounded-full bg-amber-100 px-3 py-1 text-[12.5px] font-bold uppercase tracking-wide text-amber-900" title="Everything you see is an example day. Nothing here is real.">Demo data</span>}
             {isSuper && <div className="hidden rounded-lg bg-stone-100 p-0.5 sm:flex" title="Choose between your real data and the built-in example day">{(['live', 'demo'] as const).map((m) => <button key={m} onClick={() => set({ mode: m })} className={`rounded-md px-3 py-1.5 text-[13px] font-medium ${mode === m ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-500 hover:text-stone-800'}`}>{m === 'live' ? 'Live data' : 'Demo data'}</button>)}</div>}
           </div>
@@ -122,6 +143,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <main ref={mainRef} className={`scroll-thin min-h-0 flex-1 overflow-y-auto ${mode === 'demo' ? 'pb-44 xl:pb-28' : isCust ? 'pb-4' : 'pb-28 xl:pb-8'}`}>{children}
           <footer className="mx-auto max-w-[1500px] px-4 pb-4 pt-1 text-center text-[13px] font-semibold text-stone-400 sm:px-8 sm:pb-6 sm:pt-2">Tex-Trak · Developed by CIRCAI LTD</footer></main>
         {!isCust && <BottomNav role={role} active={active} onGo={nav} onMore={() => setMenu(true)} />}
+        {find && <QuickFind items={navItems(role)} suggested={NAV_PRIORITY.map((id) => navItems(role).find((i) => i.id === id)).filter((i): i is FindItem => !!i).slice(0, 7)} onGo={(id) => { setFind(false); nav(id) }} onClose={() => setFind(false)} />}
         <GuidedTour />
         {mode === 'demo' && <div className="fixed bottom-24 left-3 right-3 z-40 xl:bottom-3 mx-auto flex max-w-[860px] items-center gap-3 rounded-full border border-stone-200 bg-white/95 px-3 py-2 shadow-[0_18px_50px_-18px_rgba(19,26,46,.45)] backdrop-blur xl:left-[288px] sm:gap-4 sm:px-4">
           <button onClick={() => set({ playing: !playing })} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-stone-900 text-white transition hover:bg-stone-700" title={playing ? 'Pause' : 'Play'}>{playing ? <Pause size={15} /> : <Play size={15} />}</button>
