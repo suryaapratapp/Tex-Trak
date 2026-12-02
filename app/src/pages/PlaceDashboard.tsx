@@ -4,6 +4,7 @@ import { AlertTriangle, ArrowLeft, CheckCircle2, Clock3, LayoutGrid, MapPin, Pen
 import { Card, CardHead, Page } from '../components/ui'
 import { ZoomHint } from '../components/ZoomHint'
 import { SiteSheet } from '../components/SiteForm'
+import { Building3D } from '../components/Building3D'
 import { bayItems, fill, fmtDateTime, isDueSoon, isOverdue, REASONS, slotsOf, sortFloors, sortNames, SOON_DAYS, useQr, type Loc, type Product } from '../qr/store'
 import { BAY_STYLE, itemState, WardPlan } from '../qr/WardPlan'
 import { BaySheet } from '../qr/BaySheet'
@@ -156,6 +157,8 @@ export default function PlaceDashboard() {
             <div className="mt-3 flex h-5 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={STATES.map((s) => `${s.label} ${counts[s.key]}`).join(', ')}>{STATES.map((s) => (counts[s.key] ? <i key={s.key} title={`${s.label}: ${counts[s.key]}`} style={{ flexGrow: counts[s.key], background: s.color }} /> : null))}</div>
             <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-[13.5px]">{STATES.map((s) => <li key={s.key} className="flex items-center gap-1.5 text-stone-700"><i className="h-3 w-3 rounded-[3px]" style={{ background: s.color }} /><s.Icon size={14} className="text-stone-500" />{s.label}<b className="tabular-nums text-stone-900">{counts[s.key]}</b></li>)}</ul>
           </Card>
+          <Card className="overflow-hidden"><CardHead title="The building in 3D" sub="Turn it with your finger or mouse. Choose a floor, then a bay. Use Replay to watch it change over time." />
+            <Building3D locs={locs} products={st.products} history={st.history} hospitalId={hospital.id} onBay={(l) => setOpen(l.id)} /></Card>
           <Card><CardHead title="The building" sub="One square for each place. Choose a ward to see its bays." />
             <div className="p-3 sm:p-4"><Building locs={locs} products={st.products} selected={pick.ward ? `${pick.floor}|${pick.ward}` : ''} onWard={toWard} /></div></Card>
           <div ref={plan} className="scroll-mt-3"><Card><CardHead title={pick.ward && pick.floor === floor ? `${pick.ward}, ${floor}` : `Floor plan: ${floor}`} sub="Choose a bay to see what is hanging there." right={pick.ward ? <button onClick={() => setPick({ floor, ward: '' })} className="shrink-0 rounded-full border border-stone-200 px-3 py-1.5 text-[13px] font-semibold text-stone-600">Whole floor</button> : undefined} />
