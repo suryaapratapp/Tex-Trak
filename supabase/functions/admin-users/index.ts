@@ -149,8 +149,7 @@ Deno.serve(async (req) => {
     if (typeof body.full_name === 'string' && body.full_name.trim()) patch.full_name = body.full_name.trim()
     if (body.features !== undefined && t.role === 'staff') { const org = await orgOf(t.org_id!); patch.features = clean(body.features).filter((f) => org?.features.includes(f)) }
     if (typeof body.active === 'boolean') patch.active = body.active
-    if (body.username !== undefined) { // Super Admin only: the sign-in name changes everywhere, the password stays
-      if (!isSuper) return fail('Only the Super Admin can change a username.', 403)
+    if (body.username !== undefined) { // the sign-in name changes everywhere, the password stays. Allowed for whoever may manage this account (checked above).
       const u = String(body.username).trim().toLowerCase()
       if (!USERNAME.test(u)) return fail('Usernames are 3–24 lowercase letters, digits, dots, dashes or underscores.')
       if (u !== t.username) {

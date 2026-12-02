@@ -53,7 +53,7 @@ Press **Search or jump to…** at the top of any screen (or **Ctrl + K**, or the
 2. Enter your **username** and **password**. Press *Show* to check what you typed.
 3. If sign-in fails, the message tells you why. If your company or your account has been switched off, the message says so. Contact your administrator or support.
 
-You can change nothing about your username yourself. If it needs changing, ask support.
+You cannot change your own name or username. Ask your administrator, or support.
 
 ### The Android app
 Fitters and drivers should use the app on their phone. It works with a poor signal and keeps scans safe until the phone is online.
@@ -330,7 +330,7 @@ Tex-Trak does not record where people, phones or computers are. Only the positio
 
 ## 10. Team (client administrators)
 
-Open **Team** to manage the people in your company.
+Open **Team** to manage the people in your company. Press the **@** button on a person to change their full name or username (their password and access stay the same; they sign in with the new username from then on). The same button is on each customer's contact under **Your customers**.
 
 ### Add a person
 1. Press **Add person**.
