@@ -292,7 +292,6 @@ The filters across the top show only what your client has: **GNSS trackers**, **
 - **Link curtain wards:** under *Curtain location*, choose a hospital, or create one with the same name. Its wards and bays then show on the location's dashboard.
 - **Change or remove:** use **Sites**. A site used by deliveries, RFID readers or item records cannot be removed. Moving a site or changing its radius changes where deliveries are drawn and when arrival is noticed.
 - **Location dashboard:** click a pin or a name on the Live map. It shows curtains hanging, overdue and due soon, the building ward by ward, the floor plan, eight weeks of work, shipments to and from the location, and where it is. A red number on a pin means curtains there are overdue.
-- **The building in 3D:** on a location dashboard, a solid model of the building. Drag to turn it, use the arrows to tilt and zoom, and choose **Spread floors** to pull the floors apart. Click a floor (or its name above the model) to look at it close up: every bay becomes a pillar, taller when fuller and coloured green, amber or red. Click a bay to open it. **Replay over time** (or the time slider) shows how the building looked on earlier days, worked out from the record of curtains hung and taken down.
 
 Shows your vehicles and people with their name, last seen time and battery, and your sites as coloured markers and zones.
 - **Click the map, then scroll** to zoom. Until you click, scrolling moves the page, so the page never gets stuck.

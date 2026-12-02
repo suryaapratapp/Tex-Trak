@@ -8,9 +8,9 @@ import { buildFocus, useInsights, type Sev } from './intel'
 import { fmtMoney, fmtQty, fmtWhen, KIND_LABEL, STATUS_LABEL, useIndex, useWh, useWhOrg, type Status } from './store'
 import { Empty, Pill, Section } from './ui'
 
-const SEV: Record<Sev, { dot: string; chip: 'red' | 'amber' | 'blue' | 'slate'; label: string }> = { critical: { dot: '#e11d48', chip: 'red', label: 'Urgent' }, high: { dot: '#f97316', chip: 'amber', label: 'Soon' }, medium: { dot: '#f59e0b', chip: 'amber', label: 'Watch' }, info: { dot: '#6759e4', chip: 'blue', label: 'Idea' } }
+const SEV: Record<Sev, { dot: string; chip: 'red' | 'amber' | 'blue' | 'slate'; label: string }> = { critical: { dot: '#e11d48', chip: 'red', label: 'Urgent' }, high: { dot: '#f97316', chip: 'amber', label: 'Soon' }, medium: { dot: '#f59e0b', chip: 'amber', label: 'Watch' }, info: { dot: '#2563eb', chip: 'blue', label: 'Idea' } }
 interface Move { id: number; created_at: string; kind: string; item_id: string; qty: number; from_loc: string | null; to_loc: string | null; ref: string | null; by_name: string }
-const BAR: Record<Status, string> = { available: '#10b981', quarantine: '#f59e0b', repair: '#6759e4', scrap: '#e11d48' }
+const BAR: Record<Status, string> = { available: '#10b981', quarantine: '#f59e0b', repair: '#2563eb', scrap: '#e11d48' }
 
 export default function Dashboard() {
   const { data, error } = useInsights(); const ix = useIndex(); const org = useWhOrg(); const role = useStore((s) => s.role); const stock = useWh((s) => s.stock); const [moves, setMoves] = useState<Move[]>([])

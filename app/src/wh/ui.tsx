@@ -28,7 +28,7 @@ export function ExpiryChip({ date }: { date: string | null }) {
 export const Empty = ({ icon, title, sub, children }: { icon?: ReactNode; title: string; sub?: string; children?: ReactNode }) => (
   <div className="px-6 py-12 text-center">{icon && <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-cyan-50 text-cyan-600">{icon}</div>}<div className="text-[16px] font-bold text-stone-800">{title}</div>{sub && <p className="mx-auto mt-1.5 max-w-md text-[14px] text-stone-500">{sub}</p>}{children && <div className="mt-4 flex justify-center gap-2">{children}</div>}</div>)
 export const Meter = ({ v, tone = 'cyan' }: { v: number; tone?: 'cyan' | 'amber' | 'red' | 'green' }) => (
-  <div className="h-2 w-full overflow-hidden rounded-full bg-stone-100"><div className="h-full rounded-full transition-all" style={{ width: `${Math.max(0, Math.min(1, v)) * 100}%`, background: { cyan: '#6759e4', amber: '#f59e0b', red: '#e11d48', green: '#10b981' }[tone] }} /></div>)
+  <div className="h-2 w-full overflow-hidden rounded-full bg-stone-100"><div className="h-full rounded-full transition-all" style={{ width: `${Math.max(0, Math.min(1, v)) * 100}%`, background: { cyan: '#2563eb', amber: '#f59e0b', red: '#e11d48', green: '#10b981' }[tone] }} /></div>)
 
 /** One box for everything: scan with a camera or a hardware scanner, type a code, or search by name. */
 export function OmniInput({ kind, label, placeholder, autoFocus = true, onItem, onLoc, onOrder, onUnknown, hint }: {

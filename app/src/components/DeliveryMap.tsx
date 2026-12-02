@@ -32,10 +32,10 @@ export function DeliveryMap({ id, status, height = 280, token }: { id: string; s
   const layers = (<>
     {d.from && <><Circle center={[d.from.lat, d.from.lng]} radius={d.from.radius} pathOptions={{ color: '#64748b', weight: 1.5, fillOpacity: 0.08 }} /><CircleMarker center={[d.from.lat, d.from.lng]} radius={6} pathOptions={{ color: '#475569', fillColor: '#94a3b8', fillOpacity: 1 }}><Tooltip permanent direction="top" offset={[0, -6]}>From: {d.from.name}</Tooltip></CircleMarker></>}
     {d.to && <><Circle center={[d.to.lat, d.to.lng]} radius={d.to.radius} pathOptions={{ color: '#059669', weight: 1.5, fillOpacity: 0.12 }} /><CircleMarker center={[d.to.lat, d.to.lng]} radius={6} pathOptions={{ color: '#047857', fillColor: '#10b981', fillOpacity: 1 }}><Tooltip permanent direction="top" offset={[0, -6]}>To: {d.to.name}</Tooltip></CircleMarker></>}
-    {trail.length > 1 && <Polyline positions={trail} pathOptions={{ color: '#6759e4', weight: 4, opacity: 0.7 }} />}
+    {trail.length > 1 && <Polyline positions={trail} pathOptions={{ color: '#2563eb', weight: 4, opacity: 0.7 }} />}
     {manual.length > 1 && <Polyline positions={manual.map((m) => m.pos)} pathOptions={{ color: '#d97706', weight: 3, opacity: 0.9, dashArray: '8 8' }} />}
     {manual.map((m, i) => <CircleMarker key={i} center={m.pos} radius={7} pathOptions={{ color: '#fff', weight: 2, fillColor: '#d97706', fillOpacity: 1 }}><Tooltip direction="top" offset={[0, -8]}>Entered manually · {new Date(m.ts).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}{m.by ? ` · by ${m.by}` : ''}</Tooltip></CircleMarker>)}
-    {last && <CircleMarker center={[last.lat, last.lng]} radius={10} pathOptions={{ color: '#fff', weight: 3, fillColor: '#6759e4', fillOpacity: 1 }}><Tooltip direction="top" offset={[0, -10]}>{d.done ? 'Last position' : (d.name ?? 'Delivery')}</Tooltip></CircleMarker>}
+    {last && <CircleMarker center={[last.lat, last.lng]} radius={10} pathOptions={{ color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }}><Tooltip direction="top" offset={[0, -10]}>{d.done ? 'Last position' : (d.name ?? 'Delivery')}</Tooltip></CircleMarker>}
   </>)
   return (
     <div className="mt-4">

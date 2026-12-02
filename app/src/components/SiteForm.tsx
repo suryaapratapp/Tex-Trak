@@ -50,7 +50,7 @@ export function SitePosition({ value, onChange }: { value: SiteDraft; onChange: 
         <div className="overflow-hidden rounded-2xl border border-stone-200" style={{ height: 260 }}>
           <MapContainer center={pos ?? [54.5, -3]} zoom={pos ? 16 : 5} style={{ height: '100%', width: '100%' }} scrollWheelZoom>
             <TileLayer attribution="&copy; OpenStreetMap contributors" url={import.meta.env.VITE_TILE_URL ?? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'} /><Picker pos={pos} onPick={at} />
-            {pos && <><Circle center={pos} radius={Math.max(25, +value.radius || 200)} pathOptions={{ color: '#6759e4', weight: 1.5, fillOpacity: 0.12 }} interactive={false} /><CircleMarker center={pos} radius={8} pathOptions={{ color: '#fff', weight: 3, fillColor: '#6759e4', fillOpacity: 1 }} interactive={false} /></>}
+            {pos && <><Circle center={pos} radius={Math.max(25, +value.radius || 200)} pathOptions={{ color: '#2563eb', weight: 1.5, fillOpacity: 0.12 }} interactive={false} /><CircleMarker center={pos} radius={8} pathOptions={{ color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }} interactive={false} /></>}
           </MapContainer></div></div>
       <div className="grid grid-cols-3 gap-3"><Field label="Latitude"><input value={value.lat} onChange={(e) => typed('lat', e.target.value)} className={inputCls} inputMode="decimal" /></Field><Field label="Longitude"><input value={value.lng} onChange={(e) => typed('lng', e.target.value)} className={inputCls} inputMode="decimal" /></Field><Field label="Radius (m)"><input value={value.radius} onChange={(e) => onChange({ ...value, radius: e.target.value.replace(/\D/g, '').slice(0, 4) })} className={inputCls} inputMode="numeric" /></Field></div>
     </div>)

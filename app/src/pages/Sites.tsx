@@ -31,7 +31,7 @@ export default function Sites() {
   }
   const row = (s: DbSite, own: boolean) => (
     <li key={s.id} className="flex flex-wrap items-center gap-3 px-4 py-3.5 sm:px-5">
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[17px] text-white" style={{ background: KIND_COLOR[s.kind] ?? '#6759e4' }}>{KIND_GLYPH[s.kind] ?? '●'}</span>
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[17px] text-white" style={{ background: KIND_COLOR[s.kind] ?? '#2563eb' }}>{KIND_GLYPH[s.kind] ?? '●'}</span>
       <div className="min-w-[12rem] flex-1"><div className="text-[15.5px] font-bold text-stone-900">{s.name}</div>
         <div className="text-[13px] text-stone-500">{KIND_LABEL[s.kind] ?? s.kind} · {s.radius_m} m zone · {s.address || `${s.lat.toFixed(5)}, ${s.lng.toFixed(5)}`}</div>
         {links[s.id] && <div className="mt-0.5 flex items-center gap-1 text-[13px] font-semibold text-cyan-800"><MapPin size={13} />Curtain location: {links[s.id]}</div>}</div>

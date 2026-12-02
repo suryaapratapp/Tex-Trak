@@ -28,7 +28,7 @@ export function FullMapDialog({ title, subtitle, pts, focus, focusLabel, fromNam
     return () => { document.body.style.overflow = before }
   }, [])
   const control = 'flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-2xl border-2 border-cyan-300 bg-white px-3 text-[16px] font-bold text-cyan-900 hover:bg-cyan-50 sm:flex-none sm:px-5'
-  const keys: [string, string][] = [...(fromName ? [['#94a3b8', `From: ${fromName}`] as [string, string]] : []), ...(toName ? [['#10b981', `To: ${toName}`] as [string, string]] : []), ...(focus ? [['#6759e4', focusLabel] as [string, string]] : [])]
+  const keys: [string, string][] = [...(fromName ? [['#94a3b8', `From: ${fromName}`] as [string, string]] : []), ...(toName ? [['#10b981', `To: ${toName}`] as [string, string]] : []), ...(focus ? [['#2563eb', focusLabel] as [string, string]] : [])]
   return (
     <dialog ref={ref} aria-label={title} onClose={onClose} onClick={(e) => { if (e.target === ref.current) ref.current.close() }}
       className="m-auto h-[100dvh] max-h-none w-screen max-w-none overflow-hidden bg-white p-0 backdrop:bg-stone-900/60 backdrop:backdrop-blur-[2px] open:flex open:flex-col sm:h-[90dvh] sm:w-[min(1200px,94vw)] sm:rounded-3xl sm:shadow-2xl">
