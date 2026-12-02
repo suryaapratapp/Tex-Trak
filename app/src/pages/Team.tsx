@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { AtSign, Copy, KeyRound, Pencil, Power } from 'lucide-react'
 import { Page } from '../components/ui'
 import { ROLE_LABEL, useAuth, type Profile } from '../lib/auth'
+import { CustomerHospitals } from '../components/CustomerHospitals'
 import { FEATURES, MODULES, PRESETS, type ModuleId } from '../sim/features'
 import { PersonMapSwitch } from '../components/LiveMapSwitch'
 import { btnGhost, btnPrimary, Field, inputCls, Notice, Section } from '../qr/ui'
@@ -25,7 +26,7 @@ export function FeaturePicker({ allowed, value, onChange }: { allowed: string[];
 export function TeamManager({ orgId, superView = false }: { orgId: string; superView?: boolean }) {
   const { orgs, people, api, user } = useAuth(); const org = orgs.find((o) => o.id === orgId); const mine = people.filter((p) => p.org_id === orgId)
   const [add, setAdd] = useState(false); const [f, setF] = useState({ full_name: '', username: '', password: genPassword(), role: 'staff', features: PRESETS[0].features }); const [edit, setEdit] = useState<{ id: string; features: string[] } | null>(null)
-  const [msg, setMsg] = useState<{ k: 'ok' | 'error'; t: string } | null>(null); const [formErr, setFormErr] = useState(''); const [reset, setReset] = useState<{ id: string; pw: string } | null>(null); const [rename, setRename] = useState<{ id: string; name: string } | null>(null); const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<{ k: 'ok' | 'error'; t: string } | null>(null); const [formErr, setFormErr] = useState(''); const [reset, setReset] = useState<{ id: string; pw: string } | null>(null);; const [rename, setRename] = useState<{ id: string; name: string } | null>(null); const [busy, setBusy] = useState(false)
   if (!org) return null
   const run = async (action: string, body: Record<string, unknown>, okText: string) => { setBusy(true); setMsg(null); const r = await api(action, body); setBusy(false); if (r.error) { setMsg({ k: 'error', t: r.error }); return false } setMsg({ k: 'ok', t: okText }); return true }
   const create = async () => {
@@ -73,7 +74,7 @@ interface Cust { id: string; name: string; active: boolean; people: { id: string
 /** A client admin's own customers: accounts that can only see and accept the shipments booked to them. */
 function Customers({ orgId }: { orgId: string }) {
   const { api } = useAuth(); const [list, setList] = useState<Cust[] | null>(null); const [add, setAdd] = useState(false); const [busy, setBusy] = useState(false); const [msg, setMsg] = useState<{ k: 'ok' | 'error'; t: string } | null>(null); const [err, setErr] = useState('')
-  const [f, setF] = useState({ name: '', full_name: '', username: '', password: genPassword() }); const [reset, setReset] = useState<{ id: string; pw: string } | null>(null)
+  const [f, setF] = useState({ name: '', full_name: '', username: '', password: genPassword() }); const [reset, setReset] = useState<{ id: string; pw: string } | null>(null); const [hosp, setHosp] = useState<string | null>(null)
   const load = useCallback(async () => { const r = await api('list_customers', { org_id: orgId }); if (r.error) { setMsg({ k: 'error', t: r.error }); setList([]) } else setList((r.customers ?? []) as Cust[]) }, [api, orgId])
   useEffect(() => { void load() }, [load])
   const create = async () => {
@@ -88,7 +89,7 @@ function Customers({ orgId }: { orgId: string }) {
   }
   const act = async (action: string, body: Record<string, unknown>, ok: string) => { setBusy(true); const r = await api(action, body); setBusy(false); if (r.error) return setMsg({ k: 'error', t: r.error }); setMsg({ k: 'ok', t: ok }); setReset(null); void load() }
   return (
-    <Section title="Your customers" sub="Give a customer their own sign-in. They only see the shipments you book to them, and they can scan or confirm what arrives and sign for it. They cannot add other people.">
+    <Section title="Your customers" sub="Give a customer their own sign-in. They only see the shipments you book to them, and they can scan or confirm what arrives and sign for it. You can also share a hospital dashboard with them (read only). They cannot add other people.">
       <div className="space-y-4">
         {msg && <Notice kind={msg.k} onClose={() => setMsg(null)}>{msg.t}</Notice>}
         <div className="flex items-center justify-between"><div className="text-[15px] font-bold text-stone-700">{list ? `${list.length} customer${list.length === 1 ? '' : 's'}` : 'Loading…'}</div><button onClick={() => setAdd(!add)} className={btnPrimary}>{add ? 'Cancel' : 'Add customer'}</button></div>
@@ -99,8 +100,9 @@ function Customers({ orgId }: { orgId: string }) {
         <ul className="divide-y divide-stone-100 rounded-2xl border border-stone-100 bg-white">{(list ?? []).map((c) => { const p = c.people[0]; return (
           <li key={c.id} className="px-5 py-4"><div className="flex flex-wrap items-center gap-3"><div className="min-w-[12rem] flex-1"><div className="text-[16px] font-bold text-stone-900">{c.name}</div><div className="text-[13.5px] text-stone-500">{p ? `${p.full_name} · @${p.username}` : 'No sign-in'}</div></div>
             {!c.active && <span className="rounded-full bg-rose-50 px-3 py-1 text-[12.5px] font-bold text-rose-700">Switched off</span>}
-            <div className="flex gap-1">{p && <button title="Reset password" onClick={() => setReset(reset?.id === p.id ? null : { id: p.id, pw: genPassword() })} className="grid h-9 w-9 place-items-center rounded-full text-stone-500 hover:bg-stone-100"><KeyRound size={16} /></button>}
+            <div className="flex gap-1"><button onClick={() => setHosp(hosp === c.id ? null : c.id)} className="rounded-full bg-stone-100 px-3 py-1.5 text-[13px] font-bold text-stone-700 hover:bg-stone-200">Dashboard access</button>{p && <button title="Reset password" onClick={() => setReset(reset?.id === p.id ? null : { id: p.id, pw: genPassword() })} className="grid h-9 w-9 place-items-center rounded-full text-stone-500 hover:bg-stone-100"><KeyRound size={16} /></button>}
               <button title={c.active ? 'Switch off' : 'Switch on'} onClick={async () => { if (c.active && !(await ask(`Switch off ${c.name}? They cannot sign in until you switch them back on.`, 'Switch off'))) return; await act('update_org', { id: c.id, active: !c.active, off_reason: c.active ? `Switched off by ${orgId}` : '' }, c.active ? 'Customer switched off.' : 'Customer switched on.') }} className={`grid h-9 w-9 place-items-center rounded-full hover:bg-stone-100 ${c.active ? 'text-stone-500' : 'text-rose-600'}`}><Power size={16} /></button></div></div>
+            {hosp === c.id && <CustomerHospitals customerId={c.id} />}
             {p && reset?.id === p.id && <div className="mt-4 flex flex-wrap items-end gap-2"><div className="min-w-[240px] flex-1"><Field label="New password"><input value={reset.pw} onChange={(e) => setReset({ id: p.id, pw: e.target.value })} className={`${inputCls} mono`} /></Field></div><button disabled={busy || reset.pw.length < 8} onClick={() => void act('reset_password', { id: p.id, password: reset.pw }, `Password changed. New password: ${reset.pw}. Copy it now.`)} className={btnPrimary}>Save password</button></div>}
           </li>) })}{list && list.length === 0 && <li className="px-5 py-6 text-center text-[14px] text-stone-400">No customers yet.</li>}</ul>
       </div></Section>)

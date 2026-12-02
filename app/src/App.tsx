@@ -31,6 +31,7 @@ import Admin from './pages/Admin'
 import Help from './pages/Help'
 import Scan from './pages/Scan'
 import Insights from './pages/Insights'
+import CustomerDashboard from './pages/CustomerDashboard'
 import QrDashboard from './qr/Dashboard'
 import Products from './qr/Products'
 import Install from './qr/Install'
@@ -59,7 +60,7 @@ import WhLabels from './wh/Labels'
 import Sites from './pages/Sites'
 import PlaceDashboard from './pages/PlaceDashboard'
 
-const PAGES: Record<string, () => React.ReactElement> = { whdash: WhDash, whscan: WhScan, whinsights: WhInsights, whreceive: WhReceive, whissue: WhIssue, whpack: WhPack, whorders: WhOrders, whunpack: WhUnpack, whmove: WhMove, whstock: WhActions, whcount: WhCount, whitems: WhItems, whlocations: WhLocations, whledger: WhLedger, whlabels: WhLabels, help: Help, team: Team, sites: Sites, place: PlaceDashboard, qrdash: QrDashboard, qrproducts: Products, qrinstall: Install, qrtakedown: Takedown, qrregister: Register, qrlabels: Labels, qrlocations: Locations, qrreports: Reports, account: Account, admin: Admin, scan: Scan, insights: Insights, command: Command, map: FleetMap, twin: Twin, lifecycle: Lifecycle, planner: Planner, shipments: Shipments, assets: Assets, provenance: Provenance, alerts: Alerts, esg: Esg, status: DeviceStatus, inventory: Inventory,  item: ItemJourney }
+const PAGES: Record<string, () => React.ReactElement> = { whdash: WhDash, whscan: WhScan, whinsights: WhInsights, whreceive: WhReceive, whissue: WhIssue, whpack: WhPack, whorders: WhOrders, whunpack: WhUnpack, whmove: WhMove, whstock: WhActions, whcount: WhCount, whitems: WhItems, whlocations: WhLocations, whledger: WhLedger, whlabels: WhLabels, help: Help, team: Team, sites: Sites, place: PlaceDashboard, qrdash: QrDashboard, qrproducts: Products, qrinstall: Install, qrtakedown: Takedown, qrregister: Register, qrlabels: Labels, qrlocations: Locations, qrreports: Reports, account: Account, custdash: CustomerDashboard, admin: Admin, scan: Scan, insights: Insights, command: Command, map: FleetMap, twin: Twin, lifecycle: Lifecycle, planner: Planner, shipments: Shipments, assets: Assets, provenance: Provenance, alerts: Alerts, esg: Esg, status: DeviceStatus, inventory: Inventory,  item: ItemJourney }
 export default function App() {
   const page = useStore((s) => s.page); const { ready, user, init } = useAuth()
   useEffect(() => { // a failed request nobody handled is reported rather than ignored

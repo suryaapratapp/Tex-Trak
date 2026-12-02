@@ -20,7 +20,7 @@ interface Group { title: string; icon: ReactNode; items: NavItem[] }
 const I = 17
 const ACCENT: Record<string, string> = { Overview: '#6a57e6', 'Curtains · QR': '#8b5cf6', Warehouse: '#0e8f7e', 'Laundry · RFID': '#3b82f6', Transport: '#e0a030', Reporting: '#ec4899', Administration: '#64748b' }
 const GROUPS: Group[] = [
-  { title: 'Overview', icon: <Home size={I} />, items: [{ id: 'command', label: 'Home', icon: <Home size={I} /> }, { id: 'map', label: 'Live map', icon: <Map size={I} /> }, { id: 'scan', label: 'Scan station', icon: <ScanLine size={I} /> }, { id: 'alerts', label: 'Alerts', icon: <AlertTriangle size={I} /> }, { id: 'insights', label: 'Intelligence', icon: <Brain size={I} />, demoOnly: true }] },
+  { title: 'Overview', icon: <Home size={I} />, items: [{ id: 'command', label: 'Home', icon: <Home size={I} /> }, { id: 'map', label: 'Live map', icon: <Map size={I} /> }, { id: 'custdash', label: 'Hospital dashboard', icon: <BarChart3 size={I} /> }, { id: 'scan', label: 'Scan station', icon: <ScanLine size={I} /> }, { id: 'alerts', label: 'Alerts', icon: <AlertTriangle size={I} /> }, { id: 'insights', label: 'Intelligence', icon: <Brain size={I} />, demoOnly: true }] },
   { title: 'Curtains · QR', icon: <QrCode size={I} />, items: [
     { id: 'qrdash', label: 'Dashboard', icon: <BarChart3 size={I} /> }, { id: 'qrproducts', label: 'Products', icon: <Tag size={I} /> }, { id: 'qrinstall', label: 'Install', icon: <ArrowDownToLine size={I} /> }, { id: 'qrtakedown', label: 'Take down', icon: <Repeat2 size={I} /> },
     { id: 'qrregister', label: 'Register labels', icon: <QrCode size={I} /> }, { id: 'qrlocations', label: 'Locations', icon: <MapPin size={I} /> }, { id: 'qrreports', label: 'Reports', icon: <FileText size={I} /> }] },
@@ -47,6 +47,7 @@ const FIND_WORDS: Record<string, string> = {
 }
 /** What each page is for. Shown when the pointer rests on its name in the menu. */
 const NAV_TIPS: Record<string, string> = {
+  custdash: 'Curtains at the hospitals shared with you (read only)',
   command: 'Your starting page: what needs doing today', map: 'See where people, phones and vehicles are right now', scan: 'Scan a code to look it up or record it', alerts: 'Problems that need attention, such as overdue curtains',
   qrdash: 'Curtain totals: hanging, overdue and due soon', qrproducts: 'Every curtain and product type, with search', qrinstall: 'Scan a curtain and put it in a bay', qrtakedown: 'Take a curtain down, say why, and swap it', qrregister: 'Bring newly labelled curtains onto the system', qrlocations: 'Your locations, wards and bays', qrreports: 'Reports you can filter and download',
   whdash: 'Warehouse stock summary', whscan: 'Scan any stock code and see what to do', whinsights: 'What is moving, and what is running low', whitems: 'Every stock item', whlocations: 'Shelves, bins and zones', whledger: 'Every stock movement, with who and when', whlabels: 'Print labels for stock',
@@ -64,7 +65,7 @@ export const allowedPages = (role: Role) => GROUPS.flatMap((g) => g.items).filte
   .concat(['item'], ['map', 'qrlocations', 'qrdash', 'sites'].some((f) => f === 'sites' ? GROUPS.some((g) => g.items.some((i) => i.siteAdmin && visible(i, role))) : hasFeature(role, f)) ? ['place'] : []).concat(hasFeature(role, 'qrlabels') ? ['qrlabels'] : [])
 
 /** Curtain jobs come first for the people who do them; accounts without them see the others as before. */
-const NAV_PRIORITY = ['command', 'qrinstall', 'qrtakedown', 'qrlocations', 'scan', 'shipments', 'map', 'whscan', 'whreceive', 'qrdash', 'whdash', 'alerts', 'planner', 'inventory', 'help', 'account']
+const NAV_PRIORITY = ['command', 'qrinstall', 'qrtakedown', 'qrlocations', 'scan', 'custdash', 'shipments', 'map', 'whscan', 'whreceive', 'qrdash', 'whdash', 'alerts', 'planner', 'inventory', 'help', 'account']
 const SHORT: Record<string, string> = { qrinstall: 'Hang', qrtakedown: 'Take down', qrlocations: 'Chart', qrdash: 'Curtains' }
 /** The phone's thumb bar: the four things this person uses most, and More for the rest. Only what their account may open. */
 function BottomNav({ role, active, onGo, onMore }: { role: Role; active: string; onGo: (id: string) => void; onMore: () => void }) {
@@ -109,7 +110,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
   const Side = (
     <div className="nav-glass flex h-full flex-col border-r border-stone-200/80 text-stone-600">
-      <button onClick={() => nav(hasFeature(role, 'command') ? 'command' : hasFeature(role, 'shipments') ? 'shipments' : 'help')} className="flex items-center gap-3 px-6 pb-5 pt-6"><span className="logo-glow"><Logo size={42} /></span><span className="text-left"><span className="block text-[20px] font-semibold leading-none tracking-tight text-stone-900">Tex-Trak</span><span className="mt-1 block text-[11.5px] font-semibold text-stone-400">Track · Trace · Prove</span></span></button>
+      <button onClick={() => nav(hasFeature(role, 'command') ? 'command' : hasFeature(role, 'custdash') ? 'custdash' : hasFeature(role, 'shipments') ? 'shipments' : 'help')} className="flex items-center gap-3 px-6 pb-5 pt-6"><span className="logo-glow"><Logo size={42} /></span><span className="text-left"><span className="block text-[20px] font-semibold leading-none tracking-tight text-stone-900">Tex-Trak</span><span className="mt-1 block text-[11.5px] font-semibold text-stone-400">Track · Trace · Prove</span></span></button>
       <nav className="scroll-thin min-h-0 flex-1 space-y-1 overflow-y-auto px-3 pb-4 pt-1">
         {GROUPS.map((g) => { const items = g.items.filter((i) => visible(i, role)); if (!items.length) return null
           const has = items.some((i) => i.id === active); const flat = g.title === 'Overview'; const closed = !flat && shut.includes(g.title) && !has && !(welcome && items.some((x) => x.id === 'help')); const ac = ACCENT[g.title] ?? '#6a57e6'

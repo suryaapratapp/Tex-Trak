@@ -70,6 +70,9 @@ Then press **Accept delivery**. You will see **Delivered. Thank you**, or, if th
 
 ---
 
+## Your hospital dashboard
+If your supplier has shared a hospital with you, **Hospital dashboard** appears in the menu. For each hospital it shows the curtains hanging, how many are overdue or due within two days, each ward, and a list of what is due. It is for looking only. If it is missing, or a hospital is missing, ask your supplier to share it.
+
 ## 5. If something is wrong
 
 | Problem | What to do |
