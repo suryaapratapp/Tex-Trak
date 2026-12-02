@@ -23,7 +23,7 @@ export function NativeSetup() {
           <p className="mt-3 text-[15.5px] leading-relaxed text-stone-600">While you are signed in, Tex-Trak records where this phone is, <b>including when the screen is off</b>, so your team can see that work is on track and where it is happening.</p>
           <ul className="mt-4 space-y-2 text-[14.5px] text-stone-600"><li>• A notification stays on screen while it is recording.</li><li>• It stops when you sign out.</li><li>• Your administrator can see the phone&rsquo;s name (your username) and its movement.</li></ul>
           <div className="mt-7 space-y-3"><button onClick={() => void allow()} className={`${btnPrimary} w-full`}>Allow location</button><button onClick={() => setStep(1)} className={`${btnGhost} w-full`}>Not now</button></div>
-          <p className="mt-4 text-[12.5px] text-stone-400">On the next screens, choose &ldquo;While using the app&rdquo; or &ldquo;Allow&rdquo;. For the best tracking, set battery use for Tex-Trak to &ldquo;Unrestricted&rdquo; in Android settings.</p></>}
+          <p className="mt-4 text-[12.5px] text-stone-400">On the next screens, choose &ldquo;While using the app&rdquo; or &ldquo;Allow&rdquo;. Afterwards, open <b>My account</b> and follow the two short steps (&ldquo;Allow all the time&rdquo; and battery &ldquo;Unrestricted&rdquo;) so recording carries on when the screen is off or the app is closed.</p></>}
         {step === 1 && <>
           <span className="grid h-14 w-14 place-items-center rounded-2xl bg-cyan-50 text-cyan-700"><ShieldCheck size={28} /></span>
           <h1 className="mt-5 text-[26px] font-semibold tracking-tight text-stone-900">Set a quick PIN</h1>

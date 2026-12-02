@@ -1,20 +1,26 @@
 import { registerPlugin } from '@capacitor/core'
-import type { BackgroundGeolocationPlugin } from '@capacitor-community/background-geolocation'
 import { Device } from '@capacitor/device'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { create } from 'zustand'
-import { supabase } from '../lib/supabase'
+import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from '../lib/supabase'
 import { App as CapApp } from '@capacitor/app'
 import { isNative, isNetworkError, kvGet, kvSet, useNet } from '../lib/offline'
 import type { Profile } from '../lib/auth'
 
-const BG = registerPlugin<BackgroundGeolocationPlugin>('BackgroundGeolocation')
+/** The phone's own location service (android/.../TrackerService.java). It records and sends points by itself, so recording
+ *  carries on with the screen off, after the app is swiped away, and after the phone restarts. */
+interface NativeState { location: boolean; background: boolean; notifications: boolean; battery: boolean; running: boolean; queued: number; lastPoint: number; lastSent: number; error: string; hasKey: boolean; device: string }
+interface TexTrakTracker {
+  status(): Promise<NativeState>; requestPermissions(): Promise<NativeState>; requestBackground(): Promise<NativeState>; requestBatteryFree(): Promise<NativeState>; openSettings(): Promise<void>
+  start(o: { url: string; anonKey: string; device: string; key?: string; title: string; text: string }): Promise<NativeState>; stop(): Promise<void>
+}
+const TT = registerPlugin<TexTrakTracker>('TexTrakTracker')
 interface Point { ts: string; lat: number; lng: number; speed: number; heading: number; alt: number | null; acc: number; battery: number | null }
 export type TrackState = 'off' | 'starting' | 'on' | 'denied' | 'error'
-interface T { state: TrackState; deviceId: string; lastPoint: number; queued: number; consent: boolean; setConsent: (v: boolean) => void }
-export const useTracking = create<T>((set) => ({ state: 'off', deviceId: '', lastPoint: 0, queued: 0, consent: false, setConsent: (v) => set({ consent: v }) }))
+interface T { state: TrackState; deviceId: string; lastPoint: number; queued: number; consent: boolean; setConsent: (v: boolean) => void; phone: NativeState | null }
+export const useTracking = create<T>((set) => ({ state: 'off', deviceId: '', lastPoint: 0, queued: 0, consent: false, setConsent: (v) => set({ consent: v }), phone: null }))
 
-let watcher: string | null = null; let webWatch: number | null = null; let timer: ReturnType<typeof setInterval> | null = null; let user: Profile | null = null; let lastKept = 0; let flushing = false
+let nativeOn = false; let lastRestart = 0; let webWatch: number | null = null; let timer: ReturnType<typeof setInterval> | null = null; let user: Profile | null = null; let lastKept = 0; let flushing = false
 const consentKey = (uid: string) => `tracking-consent:${uid}`
 
 async function battery() { try { const b = await Device.getBatteryInfo(); return b.batteryLevel != null ? Math.round(b.batteryLevel * 100) : null } catch { return null } }
@@ -56,16 +62,18 @@ export async function startTracking(u: Profile) {
     useTracking.setState({ deviceId: dev })
     if (useNet.getState().online) await supabase.rpc('phone_register', { p_device: dev, p_model: model, p_note: isNative ? '' : 'web' })
   } catch { /* retried at the next sign-in or app start */ }
-  if (!consent || watcher || webWatch !== null) return
+  if (!consent || nativeOn || webWatch !== null) return
   useTracking.setState({ state: 'starting' })
   if (isNative) {
-    try { await LocalNotifications.requestPermissions() } catch { /* notification is optional for the service to run */ }
     try {
-      watcher = await BG.addWatcher({ backgroundTitle: 'Tex-Trak is recording your location', backgroundMessage: 'Your team can see where work is happening. Sign out to stop.', requestPermissions: true, stale: false, distanceFilter: 20 }, (loc, err) => {
-        if (err) { useTracking.setState({ state: err.code === 'NOT_AUTHORIZED' ? 'denied' : 'error' }); return }
-        if (loc) { useTracking.setState({ state: 'on' }); void onPoint(loc) }
-      })
-      timer = setInterval(() => void flushPoints(), 45000); useTracking.setState({ state: 'on' })
+      let st = await TT.requestPermissions()
+      if (!st.location) { useTracking.setState({ state: 'denied', phone: st }); return }
+      // A fresh upload key for this phone, so the recording service can send points on its own. Needs a connection; without one it keeps the key it has.
+      let key: string | undefined
+      if (useNet.getState().online) { const r = await supabase.rpc('phone_issue_key', { p_device: useTracking.getState().deviceId }); if (!r.error && typeof r.data === 'string') key = r.data }
+      st = await TT.start({ url: SUPABASE_URL, anonKey: SUPABASE_ANON_KEY, device: useTracking.getState().deviceId, key, title: 'Tex-Trak is recording your location', text: 'Your team can see where work is happening. Sign out to stop.' })
+      nativeOn = true; applyNative(st)
+      if (!timer) timer = setInterval(() => void refreshNative(), 10000)
     } catch { useTracking.setState({ state: 'error' }) }
     return
   }
@@ -77,12 +85,29 @@ export async function startTracking(u: Profile) {
 }
 
 export async function stopTracking() {
-  try { if (watcher) await BG.removeWatcher({ id: watcher }) } catch { /* already gone */ }
+  if (isNative) {
+    try { const dev = useTracking.getState().deviceId; if (dev && useNet.getState().online) await supabase.rpc('phone_revoke_key', { p_device: dev }) } catch { /* the key also stops working when the phone is switched off */ }
+    try { await TT.stop() } catch { /* already stopped */ }
+    nativeOn = false
+  }
   if (webWatch !== null) navigator.geolocation.clearWatch(webWatch); webWatch = null
-  watcher = null; if (timer) clearInterval(timer); timer = null
-  await flushPoints(); user = null; useTracking.setState({ state: 'off' })
+  if (timer) clearInterval(timer); timer = null
+  if (!isNative) await flushPoints()
+  user = null; useTracking.setState({ state: 'off', phone: null, queued: 0 })
 }
-export const openLocationSettings = () => { try { void BG.openSettings() } catch { /* not available */ } }
+export const openLocationSettings = () => { try { void TT.openSettings() } catch { /* not available */ } }
+
+function applyNative(st: NativeState) {
+  useTracking.setState({ phone: st, queued: st.queued, lastPoint: st.lastPoint, state: !st.location ? 'denied' : st.running ? 'on' : 'error' })
+}
+/** Read the recording service's state (permissions, whether it is running, how many points wait to send). */
+export async function refreshNative() {
+  if (!isNative) return
+  try { const st = await TT.status(); applyNative(st); if (user && useTracking.getState().consent && st.location && !st.running && Date.now() - lastRestart > 60000) { lastRestart = Date.now(); nativeOn = false; void startTracking(user) } } catch { /* plugin not available */ }
+}
+/** The three things Android needs for recording that carries on in the background. Each opens the phone's own screen. */
+export const askLocationAllTheTime = async () => { try { applyNative(await TT.requestBackground()) } catch { /* needs location first */ } }
+export const askBatteryFree = async () => { try { applyNative(await TT.requestBatteryFree()) } catch { /* not available */ } }
 
 // If Android closed the recording while the app was away, start it again as soon as the app is opened.
-if (isNative) void CapApp.addListener('appStateChange', (st) => { if (st.isActive && user && !watcher) void startTracking(user) })
+if (isNative) void CapApp.addListener('appStateChange', (st) => { if (st.isActive && user) void refreshNative() })

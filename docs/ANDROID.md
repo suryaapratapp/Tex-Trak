@@ -36,9 +36,11 @@ Keep the same keystore for every release, or phones will refuse to update over t
 
 ## Location
 
-On first sign-in the app asks permission, then records the phone's location, including with the screen off, and shows a persistent notification while it does. The phone appears in **Super Admin → Trackers** (kind "Phone") named after the signed-in username; if someone else signs in on the same phone it is renamed. Movement shows on **Live map**. Points are saved on the phone and sent when there is signal.
+On first sign-in the app asks permission, then records the phone's location and shows a persistent notification while it does. The phone appears in **Super Admin → Trackers** (kind "Phone") named after the signed-in username; if someone else signs in on the same phone it is renamed. Movement shows on **Live map**.
 
-For reliable background tracking set the app's battery use to "Unrestricted" in Android settings. Tracking starts when the app is opened and runs until sign-out; if Android closes the app, it resumes the next time it is opened.
+**Background recording (version 2.3).** Recording is done by the app's own Android foreground service (`TrackerService`), not by the web page, so it carries on with the screen off, after the app is swiped away, and after the phone restarts. It saves points on the phone and sends them itself (every 20 to 30 seconds when there is signal) to `phone_report_key`, using a per-phone upload key issued at sign-in. The server keeps only a hash of the key; it can only add points for that one phone, and is removed at sign-out. A phone that has not moved is recorded every two minutes so the list shows it is still there. For this to survive in the background, the person must allow two settings, shown with buttons under **My account → This phone**: Location **Allow all the time**, and Battery **Unrestricted**. Some makers (Xiaomi, Huawei, Oppo, Samsung "sleeping apps") add their own battery lists; add Tex-Trak to "never sleeping" there too.
+
+Needs migration `20261209_phone_upload_key.sql` applied before the 2.3 app can send points.
 
 ## Notes
 
