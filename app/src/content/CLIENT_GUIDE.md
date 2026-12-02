@@ -351,7 +351,7 @@ Open **Team** to manage the people in your company.
 ### Your customers
 If shipments are switched on for your company, **Team** also has a **Your customers** section. Press **Add customer**, enter the customer's company, a contact person, a username and a password, then give them the details privately. They sign in to a page that shows only the deliveries you book to them, where they scan or confirm what arrives and sign for it. A customer can never add other people. Use the key to reset their password and the power button to switch them off or on.
 
-**Choosing what a customer can use.** When you add a customer, tick **Shipments** (the deliveries you book to them), **Hospital dashboard** (a read-only view of hospitals you choose), or both. If you tick the dashboard, tick the hospitals (locations) they may see. Later, press **Access** on a customer to change it. The dashboard shows curtains hanging, overdue and due soon, each ward, and what is due. They cannot scan, change anything or see your other locations.
+**Choosing what a customer can use.** When you add a customer, tick **Shipments** (the deliveries you book to them), **Hospital dashboard** (a read-only view of hospitals you choose), or both. If you tick the dashboard, tick the hospitals (locations) they may see. Later, press **Access** on a customer to change it. The dashboard shows curtains hanging, overdue and due soon, each ward, and what is due. A **Reports** tab gives them the same reports as yours (except stock in hand), for the shared hospitals only. They cannot scan, change anything or see your other locations.
 
 ### Looking after accounts
 - **Pencil:** change what a person can do.

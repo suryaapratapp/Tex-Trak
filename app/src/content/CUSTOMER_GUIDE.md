@@ -71,7 +71,7 @@ Then press **Accept delivery**. You will see **Delivered. Thank you**, or, if th
 ---
 
 ## Your hospital dashboard
-If your supplier has shared a hospital with you, **Hospital dashboard** appears in the menu. For each hospital it shows the curtains hanging, how many are overdue or due within two days, each ward, and a list of what is due. It is for looking only. If it is missing, or a hospital is missing, ask your supplier to share it.
+If your supplier has shared a hospital with you, **Hospital dashboard** appears in the menu. For each hospital it shows the curtains hanging, how many are overdue or due within two days, each ward, and a list of what is due. The **Reports** tab has the same reports your supplier uses, for those hospitals only: by product type, hung and taken down, overdue and due soon, take-down reasons, wards and bays, week by week, and how long curtains hang. Choose a period, product type or hospital, and press Excel or CSV to save a report. It is for looking only. If it is missing, or a hospital is missing, ask your supplier to share it.
 
 ## 5. If something is wrong
 

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Page } from '../components/ui'
 import { inputCls, Section, Field } from './ui'
-import { daysLeft, fill, fmtDate, isDueSoon, isOverdue, REASONS, slotsOf, sortFloors, sortNames, useQr, type Hist, type Product } from './store'
+import { daysLeft, fill, fmtDate, isDueSoon, isOverdue, REASONS, slotsOf, sortFloors, sortNames, useQr, type Hist, type Hospital, type Loc, type Product } from './store'
 import { ExportButtons } from '../components/FileButtons'
 import type { Cell } from '../lib/sheet'
 
@@ -33,13 +33,16 @@ function lives(history: Hist[], products: Record<string, Product>) {
   return out
 }
 
-export default function Reports() {
-  const st = useQr(); const [id, setId] = useState<Id>('types'); const [days, setDays] = useState(90); const [site, setSite] = useState(''); const [type, setType] = useState(''); const [dir, setDir] = useState<'installed' | 'removed'>('installed')
+/** The data a report is made from. A customer is given only the hospitals shared with them. */
+export interface ReportData { hospitals: Hospital[]; locs: Loc[]; products: Record<string, Product>; history: Hist[] }
+
+export default function Reports({ data }: { data?: ReportData } = {}) {
+  const live = useQr(); const st = data ?? live; const shared = !!data; const [id, setId] = useState<Id>('types'); const [days, setDays] = useState(90); const [site, setSite] = useState(''); const [type, setType] = useState(''); const [dir, setDir] = useState<'installed' | 'removed'>('installed')
   const types = useMemo(() => [...new Set(Object.values(st.products).map((p) => p.type || 'Unknown'))].sort(), [st.products])
   const hosp = (h?: string) => st.hospitals.find((x) => x.id === h)?.name ?? ''
   const since = Date.now() - days * DAY
 
-  const out: Out = useMemo(() => {
+  const base: Out = useMemo(() => {
     const prods = Object.values(st.products).filter((p) => (!type || (p.type || 'Unknown') === type) && (!site || p.place?.hospitalId === site || p.status !== 'in_use'))
     const inRange = (h: Hist) => h.ts >= since && (!site || h.hospitalId === site) && (!type || typeOf(st.products, h.code) === type)
     const hist = st.history.filter(inRange)
@@ -94,12 +97,16 @@ export default function Reports() {
   }, [id, st.products, st.history, st.locs, st.hospitals, site, type, since, dir, types]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const cur = REPORTS.find((r) => r.id === id)!
+  // a customer's data holds only what hangs or hung in the shared hospitals, so the whole-stock columns are left out
+  const out: Out = useMemo(() => { if (!shared || id !== 'types') return base; const keep = (_: unknown, i: number) => i !== 1 && i !== 2; return { ...base, head: base.head.filter(keep), rows: base.rows.map((r) => r.filter(keep)), cards: base.cards.filter(([l]) => l !== 'In stock') } }, [base, shared, id])
   const usesPeriod = id !== 'attention' && id !== 'wards' && id !== 'stock' && id !== 'weekly'; const usesDir = id === 'activity' || id === 'weekly'
   const exportRows = () => [out.head as Cell[], ...out.rows]
-  return (
-    <Page title="Reports" sub={cur.help} right={<ExportButtons name={`${cur.id}-report`} sheet={cur.label.slice(0, 30)} rows={exportRows} disabled={!out.rows.length} />}>
+  const exp = <ExportButtons name={`${cur.id}-report`} sheet={cur.label.slice(0, 30)} rows={exportRows} disabled={!out.rows.length} />
+  const frame = (children: React.ReactNode) => shared ? <div><div className="mb-3 flex flex-wrap items-center justify-between gap-3"><p className="text-[14px] text-stone-500">{cur.help}</p>{exp}</div>{children}</div> : <Page title="Reports" sub={cur.help} right={exp}>{children}</Page>
+  return frame(
+    <>
       <div className="mx-auto max-w-[1200px] space-y-5">
-        <div className="flex gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label="Report">{REPORTS.map((r) => <button key={r.id} role="tab" aria-selected={r.id === id} onClick={() => setId(r.id)} className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-xl border px-4 text-[14.5px] font-bold ${r.id === id ? 'border-cyan-600 bg-cyan-600 text-white' : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'}`}>{r.label}</button>)}</div>
+        <div className="flex gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label="Report">{REPORTS.filter((r) => !shared || r.id !== 'stock').map((r) => <button key={r.id} role="tab" aria-selected={r.id === id} onClick={() => setId(r.id)} className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-xl border px-4 text-[14.5px] font-bold ${r.id === id ? 'border-cyan-600 bg-cyan-600 text-white' : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'}`}>{r.label}</button>)}</div>
         <Section><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {usesDir && <Field label="Show"><select value={dir} onChange={(e) => setDir(e.target.value as 'installed' | 'removed')} className={inputCls}><option value="installed">Hung</option><option value="removed">Taken down</option></select></Field>}
           {usesPeriod && <Field label="Period"><select value={days} onChange={(e) => setDays(+e.target.value)} className={inputCls}>{PERIODS.map(([l, d]) => <option key={d} value={d}>{l}</option>)}</select></Field>}
@@ -112,5 +119,5 @@ export default function Reports() {
           {out.rows.length > 300 && <p className="border-t border-stone-100 px-4 py-2.5 text-[13px] text-stone-500">Showing the first 300 of {out.rows.length}. The Excel and CSV files hold them all.</p>}</div>
         {out.note && <p className="text-[13px] text-stone-500">{out.note}</p>}
       </div>
-    </Page>)
+    </>)
 }
