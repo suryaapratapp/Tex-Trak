@@ -48,7 +48,6 @@ export default function Login() {
             {(err || notice) && <Notice kind="error">{err || notice}</Notice>}
             <button disabled={busy || !f.username || !f.password} className="h-12 w-full rounded-lg bg-cyan-600 text-[15px] font-medium text-white shadow-sm transition hover:bg-cyan-700 disabled:bg-stone-200 disabled:text-stone-400 disabled:shadow-none">{busy ? 'Please wait…' : setup ? 'Create Super Admin' : 'Sign in'}</button>
           </form>
-          <button type="button" onClick={() => { setSetup(!setup); setErr(''); setDone(false) }} className="mt-5 w-full text-center text-[13.5px] font-medium text-stone-400 hover:text-stone-700">{setup ? 'Back to sign in' : 'First time? Set up the Super Admin'}</button>
           <div className="mt-8 flex items-start gap-3 rounded-lg border border-stone-200 bg-white p-4 text-[14px] text-stone-600"><Mail size={18} className="mt-0.5 shrink-0 text-cyan-600" /><span>Having trouble signing in? Contact <a href="mailto:surya@circai.co.uk" className="font-medium text-cyan-700 hover:underline">surya@circai.co.uk</a> and we will help.</span></div>
           <DownloadApp variant="card" />
         </div>

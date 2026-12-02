@@ -24,7 +24,7 @@ A client admin can never give someone more than the client itself has. If a feat
 
 Do these in order. Each step needs the one before it.
 
-1. **Sign in.** First time only: on the sign-in page choose *First time? Set up the Super Admin* and use the setup token. After that, sign in with your username and password.
+1. **Sign in** with your username and password. (The one-time Super Admin set-up link has been removed from the sign-in page.)
 2. **Create the client.** Super Admin → Clients → *New client*. Choose what the client can use (curtains, laundry, equipment, shipments, recycling) and give them an administrator (name, username, password). Copy the password now: it is shown once.
 3. **Give the client admin their details.** They sign in and open **Team** to create their own staff.
 4. **Add sites** (Super Admin → Sites): hospitals, decon plants, recyclers, ports. Use *Find on map* to fill in coordinates from an address or postcode. Choose which client owns the site, or leave it *Shared*.
