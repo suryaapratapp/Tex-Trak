@@ -4,7 +4,6 @@ import { startQrSync } from './qr/store'
 import { startWhSync } from './wh/store'
 import { PinGate } from './components/PinGate'
 import { NativeSetup } from './components/NativeSetup'
-import { WebLocationPrompt } from './components/WebLocationPrompt'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { toast } from './lib/toast'
 import { isNetworkError } from './lib/offline'
@@ -76,5 +75,5 @@ export default function App() {
   if (!ready) return <div className="grid h-full place-items-center bg-stone-900 text-[14px] font-semibold text-stone-400">Loading…</div>
   if (!user) return <><Toasts /><Login /></>
   const P = PAGES[page] ?? Command
-  return <><Toasts /><ConfirmHost /><PinGate /><NativeSetup /><WebLocationPrompt /><Layout><ErrorBoundary resetKey={page}>{page.startsWith('qr') ? <QrShell><P /></QrShell> : page.startsWith('wh') ? <WhShell><P /></WhShell> : <P />}</ErrorBoundary></Layout></>
+  return <><Toasts /><ConfirmHost /><PinGate /><NativeSetup /><Layout><ErrorBoundary resetKey={page}>{page.startsWith('qr') ? <QrShell><P /></QrShell> : page.startsWith('wh') ? <WhShell><P /></WhShell> : <P />}</ErrorBoundary></Layout></>
 }

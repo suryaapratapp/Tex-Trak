@@ -15,7 +15,7 @@ The menu on the left is split into modules. **You only see the modules your comp
 | Module | What it is for |
 |---|---|
 | **Home** | A summary of what is happening now. |
-| **Live map** | Where your vehicles and people are, on a map. |
+| **Live map** | Where your vehicles and trackers are, on a map. |
 | **Scan station** | For field staff: scan any code and see what it is and what you can do with it. Client administrators do not see this module. |
 | **Alerts** | Things that need attention. |
 | **Curtains · QR** | Install, replace and track QR-labelled products such as curtains. |
@@ -24,7 +24,7 @@ The menu on the left is split into modules. **You only see the modules your comp
 | **Transport** | Shipments, from booking to delivery. |
 | **Team** | Create and manage your own staff (client administrators only). |
 | **Help and training** | This guide. |
-| **My account** | Your sign-in, phone settings and quick PIN. |
+| **My account** | Your sign-in, quick PIN and password. |
 
 ### Who can do what
 
@@ -61,11 +61,9 @@ Fitters and drivers should use the app on their phone. It works with a poor sign
 1. In the left menu (or on the sign-in page) choose **Download the mobile app**.
 2. Open the downloaded file. If Android asks, allow *install unknown apps* for your browser.
 3. Sign in. The first sign-in needs an internet connection.
-4. Allow **location** when asked: choose *While using the app* or *Allow*.
-5. Open **My account** and set a **quick PIN** (4 to 6 digits). It opens the app quickly, even without signal.
-6. In Android settings, set Tex-Trak battery use to **Unrestricted**, so location keeps working with the screen off.
+4. Open **My account** and set a **quick PIN** (4 to 6 digits). It opens the app quickly, even without signal.
 
-On an iPhone, use Tex-Trak in the browser. Location is recorded only while the page is open.
+On an iPhone, use Tex-Trak in the browser.
 
 ### What the top strip tells you
 A strip at the top shows *You are offline* or *Sending N scans*. Tap it to see every saved scan.
@@ -163,7 +161,7 @@ To take down several at once, open *Take down several from one ward*, tick them,
 
 The tabs at the top of the curtain screens move between **Hang**, **Take down**, **Ward chart** and **Register** (you see the ones your account can use). The Dashboard shows a *Getting started* list until the first curtain is hanging. *Due soon* means within 2 days everywhere.
 
-**Showing or hiding the Live map.** In **Super Admin → Clients**, each client has a **Live map** switch for everyone in it. Under *Accounts*, and on the **Team** page, each person has their own switch. The Super Admin can change any account; a client administrator can change their own staff. Hiding the map removes the screen from the menu and does not change any other access. It applies within about two minutes, or when the person comes back to Tex-Trak. It does not stop phone location recording.
+**Showing or hiding the Live map.** In **Super Admin → Clients**, each client has a **Live map** switch for everyone in it. Under *Accounts*, and on the **Team** page, each person has their own switch. The Super Admin can change any account; a client administrator can change their own staff. Hiding the map removes the screen from the menu and does not change any other access. It applies within about two minutes, or when the person comes back to Tex-Trak.
 
 ### Checking the work (client administrator)
 
@@ -307,7 +305,7 @@ Every step is kept in the shipment's history. A shipment can be cancelled before
 Under the map of a delivery, **Open full map** shows it in a large window (the whole screen on a phone), with **Whole route** and **Where it is now** or **Last position** buttons. Press **Close**, press Esc or click outside the window to go back.
 
 ### Live map
-The filters across the top show only what your client has: **GNSS trackers**, **Vehicles** and **People**. Tick any mix of them (there are *Show all* and *Clear* buttons); the screen remembers your choice. A person is one entry, whether they are on a phone, a computer browser or both (a computer shows only while that person is signed in on it, and nobody else can report from it), and a small phone or laptop icon on their pin and in the list says which. Each kind has its own colour and shape. **Open full map** shows the map large, with a button to see everything at once. Press a pin or name under **Locations** to open that location's dashboard.
+The filters across the top show only what your client has: **GNSS trackers** and **Vehicles**. Tick any mix of them (there are *Show all* and *Clear* buttons); the screen remembers your choice. A person is one entry, whether they are on a phone, a computer browser or both (a computer shows only while that person is signed in on it, and nobody else can report from it), and a small phone or laptop icon on their pin and in the list says which. Each kind has its own colour and shape. **Open full map** shows the map large, with a button to see everything at once. Press a pin or name under **Locations** to open that location's dashboard.
 
 ### Your locations (client administrators)
 - **Add a location:** on **Live map** press **Add location**, then click the map where it is, or choose *Use an address instead*. You can also use **Sites** in the menu, or *Add a new site* while booking a shipment. Give it a name and type and check the pin. The radius is how close a tracker must be to count as arrived.
@@ -315,9 +313,9 @@ The filters across the top show only what your client has: **GNSS trackers**, **
 - **Change or remove:** use **Sites**. A site used by deliveries, RFID readers or item records cannot be removed. Moving a site or changing its radius changes where deliveries are drawn and when arrival is noticed.
 - **Location dashboard:** click a pin or a name on the Live map. It shows curtains hanging, overdue and due soon, the building ward by ward, the floor plan, eight weeks of work, shipments to and from the location, and where it is. A red number on a pin means curtains there are overdue.
 
-Shows your vehicles and people with their name, last seen time and battery, and your sites as coloured markers and zones.
+Shows your vehicles and trackers with their name, last seen time and battery, and your sites as coloured markers and zones.
 - **Click the map, then scroll** to zoom. Until you click, scrolling moves the page, so the page never gets stuck.
-- **Route history:** click a vehicle or person to see a day's route, with distance, time moving and top speed. Choose the day with the date box, the arrows, or *Today / Yesterday / 2 days ago*. *Download day* saves the points as Excel or CSV.
+- **Route history:** click a vehicle to see a day's route, with distance, time moving and top speed. Choose the day with the date box, the arrows, or *Today / Yesterday / 2 days ago*. *Download day* saves the points as Excel or CSV.
 - Full detail is kept for 30 days. After that, only the positions are kept.
 
 ### Alerts
@@ -326,7 +324,7 @@ Shows your vehicles and people with their name, last seen time and battery, and 
 Lists things that need attention, with what to do first.
 
 ### Privacy
-People are told what is recorded the first time they sign in on a phone, and can see the status in **My account**. Only administrators of your own company see movement.
+Tex-Trak does not record where people, phones or computers are. Only the position of your GNSS trackers and vehicles is shown, and only to your own company.
 
 ---
 
@@ -373,7 +371,6 @@ You will be asked to confirm before anything is switched off or removed.
 | Phone says *offline* | Scans are safe. Reconnect and they are sent. Tap the strip to see them. |
 | A scan was refused later | The strip turns red. Tap it to see why, then *Try again* or *Remove*. |
 | Camera does not start | Allow camera access for Tex-Trak or your browser in the phone settings, or type the code instead. |
-| My phone is not on the map | Is location allowed? Is battery set to *Unrestricted*? Are you signed in? Check **My account**. |
 | An RFID item does not move | Check it is on your Inventory list, then look at *Unknown tags*. Contact support if the reader shows no activity. |
 | Cannot pick a place in Shipments | The site has not been added. Ask support. |
 

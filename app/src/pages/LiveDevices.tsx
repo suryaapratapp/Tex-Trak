@@ -46,7 +46,7 @@ const CAT: Record<Cat, { label: string; one: string; color: string; radius: stri
   vehicle: { label: 'Vehicles', one: 'vehicle', color: '#2563eb', radius: '9px', Icon: Truck, empty: 'No vehicles yet. Vehicles are added under Super Admin, with the tracker fitted to each.' },
   person: { label: 'People', one: 'person', color: '#e5586b', radius: '50%', Icon: UserRound, empty: 'No people yet. People appear when they sign in on a phone or browser and allow location.' },
 }
-const CATS: Cat[] = ['tracker', 'vehicle', 'person']
+const CATS: Cat[] = ['tracker', 'vehicle']
 const gearOf = (model: string | null | undefined): Gear => (/web browser/i.test(model ?? '') ? 'laptop' : 'phone')
 const GEAR_LABEL: Record<Gear, string> = { phone: 'phone', laptop: 'browser on a computer' }
 const SAVED = 'map-show'
@@ -88,7 +88,7 @@ export default function LiveDevices() {
   const load = useCallback(async () => {
     const [d, l, rh] = await Promise.all([supabase.from('trackers').select('*').order('name'), supabase.rpc('device_latest'), supabase.rpc('device_rhythm')])
     setRhythm(Object.fromEntries(((rh.data ?? []) as { imei: string; interval_min: string }[]).map((x) => [x.imei, Number(x.interval_min)])))
-    setDevs(((d.data ?? []) as Dev[]).filter((x) => x.active && x.on_now !== false && !(gearOf(x.model) === 'laptop' && (!x.last_seen || Date.now() - new Date(x.last_seen).getTime() > 20 * 60000)) && (role === 'superadmin' || x.org_id === role)))
+    setDevs(((d.data ?? []) as Dev[]).filter((x) => x.active && x.kind !== 'phone' && !(gearOf(x.model) === 'laptop' && (!x.last_seen || Date.now() - new Date(x.last_seen).getTime() > 20 * 60000)) && (role === 'superadmin' || x.org_id === role)))
     setLatest(Object.fromEntries(((l.data ?? []) as Latest[]).map((x) => [x.imei, x]))); setLoaded(true)
   }, [role])
   useEffect(() => { void load(); const id = setInterval(() => void load(), 10000); return () => clearInterval(id) }, [load])

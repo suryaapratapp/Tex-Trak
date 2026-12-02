@@ -36,11 +36,7 @@ Keep the same keystore for every release, or phones will refuse to update over t
 
 ## Location
 
-On first sign-in the app asks permission, then records the phone's location and shows a persistent notification while it does. The phone appears in **Super Admin → Trackers** (kind "Phone") named after the signed-in username; if someone else signs in on the same phone it is renamed. Movement shows on **Live map**.
-
-**Background recording (version 2.3).** Recording is done by the app's own Android foreground service (`TrackerService`), not by the web page, so it carries on with the screen off, after the app is swiped away, and after the phone restarts. It saves points on the phone and sends them itself (every 20 to 30 seconds when there is signal) to `phone_report_key`, using a per-phone upload key issued at sign-in. The server keeps only a hash of the key; it can only add points for that one phone, and is removed at sign-out. A phone that has not moved is recorded every two minutes so the list shows it is still there. For this to survive in the background, the person must allow two settings, shown with buttons under **My account → This phone**: Location **Allow all the time**, and Battery **Unrestricted**. Some makers (Xiaomi, Huawei, Oppo, Samsung "sleeping apps") add their own battery lists; add Tex-Trak to "never sleeping" there too.
-
-Needs migration `20261209_phone_upload_key.sql` applied before the app can send points. Version 2.5 adds the change-password alert for new accounts; 2.4 carried the redesigned screens, the locations list, eight reports, and per-person laptop location (migration `20261210_web_location_own_user.sql`).
+The app no longer records the phone's location. An older installed copy stops its recording service the next time it is opened. Removing the location permissions from the app itself needs a rebuild (2.6).
 
 ## Notes
 

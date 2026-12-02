@@ -147,7 +147,7 @@ To take down several at once, open *Take down several from one ward*, tick them,
 
 The tabs at the top of the curtain screens move between **Hang**, **Take down**, **Ward chart** and **Register** (you see the ones your account can use). The Dashboard shows a *Getting started* list until the first curtain is hanging. *Due soon* means within 2 days everywhere.
 
-**Showing or hiding the Live map.** In **Super Admin → Clients**, each client has a **Live map** switch for everyone in it. Under *Accounts*, and on the **Team** page, each person has their own switch. The Super Admin can change any account; a client administrator can change their own staff. Hiding the map removes the screen from the menu and does not change any other access. It applies within about two minutes, or when the person comes back to Tex-Trak. It does not stop phone location recording.
+**Showing or hiding the Live map.** In **Super Admin → Clients**, each client has a **Live map** switch for everyone in it. Under *Accounts*, and on the **Team** page, each person has their own switch. The Super Admin can change any account; a client administrator can change their own staff. Hiding the map removes the screen from the menu and does not change any other access. It applies within about two minutes, or when the person comes back to Tex-Trak.
 
 ### Checking the work (client administrator)
 - **Dashboard:** what is installed, overdue and due soon.

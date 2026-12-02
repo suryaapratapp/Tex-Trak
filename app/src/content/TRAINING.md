@@ -49,9 +49,7 @@ A new account sees **Help and training** highlighted in the menu, with a banner,
 **Android app:**
 1. Copy `Tex-Trak-Synergy.apk` to the phone and open it. Allow *install unknown apps* when asked.
 2. Sign in. The first sign-in needs internet.
-3. Allow **location** when asked. Choose *While using the app* or *Allow*.
-4. Set a **quick PIN** (4 to 6 digits). It opens the app quickly, even with no signal.
-5. In Android settings, set Tex-Trak battery use to **Unrestricted**, so tracking keeps working with the screen off.
+3. Set a **quick PIN** (4 to 6 digits). It opens the app quickly, even with no signal.
 
 **What you will see:** a strip at the top says *You are offline* or *Sending N scans*. Tap it to see every scan.
 
@@ -123,7 +121,7 @@ The tabs at the top of the curtain screens move between **Hang**, **Take down**,
 - **Location dashboard:** click a pin or a name on the Live map. It shows curtains hanging, overdue and due soon, a view of the building ward by ward, the floor plan, work over eight weeks, shipments to and from there, and where it is. A red number on a pin means curtains there are overdue.
 - **Full map:** press **Open full map**. The map only shows tabs for the kinds of device you actually have.
 
-**Showing or hiding the Live map.** In **Super Admin → Clients**, each client has a **Live map** switch for everyone in it. Under *Accounts*, and on the **Team** page, each person has their own switch. The Super Admin can change any account; a client administrator can change their own staff. Hiding the map removes the screen from the menu and does not change any other access. It applies within about two minutes, or when the person comes back to Tex-Trak. It does not stop phone location recording.
+**Showing or hiding the Live map.** In **Super Admin → Clients**, each client has a **Live map** switch for everyone in it. Under *Accounts*, and on the **Team** page, each person has their own switch. The Super Admin can change any account; a client administrator can change their own staff. Hiding the map removes the screen from the menu and does not change any other access. It applies within about two minutes, or when the person comes back to Tex-Trak.
 
 ### Checking the work (client admin)
 
@@ -279,14 +277,14 @@ Super Admin → Trackers → **Add**. Enter the 15-digit **IMEI** (printed on th
 Use 360 seconds. Shorter intervals drain the battery quickly. Take the device outside with open sky: the first fix can take a few minutes.
 
 ### See it
-Set the top bar to **Live data** and open **Live map**. The filters across the top show only what your client has: **GNSS trackers**, **Vehicles** and **People**. Tick any mix of them, or use *Show all* and *Clear*; the screen remembers your choice. A person is one entry, whether they are on a phone, a computer browser or both: a small phone or laptop icon on their pin and in the list says which.
+Set the top bar to **Live data** and open **Live map**. The filters across the top show only what your client has: **GNSS trackers** and **Vehicles**. Tick any mix of them, or use *Show all* and *Clear*; the screen remembers your choice.
 
 **Route history.** Click a vehicle or person on the Live map (or press *Route* on **Device status**). Choose a day with the date box, the arrows, or *Today / Yesterday / 2 days ago*. The map draws that day's route with a green start and a red end, and shows the distance, time moving, first and last point and top speed. *Download day (CSV)* saves the points.
 
 **How long it is kept.** Full detail (speed, battery, signal, GPS status) is kept for **30 days**. After 30 days only the coordinates (time, latitude, longitude) are kept, and readings that never had a GPS fix are removed. This runs by itself every night.
 
 ### Is it working? Device status
-Super Admin → **Device status** lists every tracker, phone and RFID reader with *Online*, *Quiet*, *Offline* or *Never seen*, when it was last heard, GPS state, battery and signal. A vehicle tracker is online if it reported in the last 15 minutes (it reports every 6). A phone is online if it reported in the last 10. A reader is online if it read something in the last 15 minutes, *Quiet* if not for a while (normal for a quiet doorway) and *Offline* after a day. **Alerts** raises these automatically.
+Super Admin → **Device status** lists every tracker and RFID reader with *Online*, *Quiet*, *Offline* or *Never seen*, when it was last heard, GPS state, battery and signal. A vehicle tracker is online if it reported in the last 15 minutes (it reports every 6). A reader is online if it read something in the last 15 minutes, *Quiet* if not for a while (normal for a quiet doorway) and *Offline* after a day. **Alerts** raises these automatically.
 
 **Reading the device cards.** Each device says three separate things: **Connection** (when it last reported), **Position** (when it last had a real GPS fix) and its **Rhythm** (how often it really reports, worked out from its own recent reports). A device is *Working* when it is connected and has a live position, *Connected, no GPS* when it is alive but cannot see satellites (it then repeats its last known place), and *Offline* when it has not reported for longer than its own rhythm allows. A tracker that reports every 2 hours is therefore still *online* 3 hours after its last report.
 
@@ -303,18 +301,9 @@ Check with `fly status` and `fly logs`: it should say *listening on :5027*, then
 
 ---
 
-## 8. Phones and browsers as trackers
+## 8. Phones and computers
 
-When a user signs in on the **Android app** and allows location:
-- The phone is recorded under **Super Admin → Trackers** as a *Phone*, **named after the username**.
-- If someone else signs in on the same phone, it is renamed to that person.
-- Movement shows on **Live map**, including when the screen is locked (a notification stays on screen while recording).
-- Location is saved on the phone when there is no signal, and sent later.
-- It stops when the user signs out.
-
-On a **computer's web browser** the same works while the page is open, if the user allows it. Browsers cannot track in the background. A browser's location belongs to the person signed in on it: someone else cannot report from it or take it over, and it leaves the live map when that person signs out.
-
-**Privacy:** people are told what is recorded the first time they sign in, and can see the status in *My account*. Only administrators of the same client see the movement.
+Tex-Trak does not record where phones or computers are. Only GNSS trackers and vehicles appear on the Live map. Earlier versions of the app recorded phone and browser locations; that has been removed, and any old copy of the Android app stops recording the next time it is opened.
 
 ---
 
@@ -359,7 +348,6 @@ Super Admin can switch the top bar between **Live data** (your real clients, dev
 | RFID item does not move | Is the reader added with a zone? Is it connected (address correct)? Is the tag on the item list? Look at *Latest reads* and *Unknown tags*. |
 | Reader shows *Off* | It has not sent anything yet. Check its server address and its power or network. |
 | Tracker not on the map | Is the IMEI registered and switched on? Is the gateway running (`fly logs`)? Wait for one 6-minute interval. |
-| Phone not on the map | Did the user allow location? Is battery set to *Unrestricted*? Is the app signed in? See *My account* for the status. |
 | A page says *Demo data* | Set the top bar to *Live data* (Super Admin), or the page is not connected to live data yet. |
 
 For anything else: **surya@circai.co.uk**.
