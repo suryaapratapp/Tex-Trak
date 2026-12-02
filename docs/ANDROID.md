@@ -36,7 +36,7 @@ Keep the same keystore for every release, or phones will refuse to update over t
 
 ## Location
 
-The app no longer records the phone's location. An older installed copy stops its recording service the next time it is opened. Removing the location permissions from the app itself needs a rebuild (2.6).
+Version 2.6 removes location recording completely: the recording service, the restart-after-reboot receiver and all location permissions are gone from the app. Installing 2.6 over an older copy stops any recording that was running.
 
 ## Notes
 
