@@ -13,6 +13,7 @@ import { SyncBar } from './SyncBar'
 import { useQr } from '../qr/store'
 import { QuickFind, type FindItem } from './QuickFind'
 import { useHelpSeen } from '../lib/helpSeen'
+import { usePasswordNotice } from '../lib/passwordNotice'
 
 interface NavItem { sub?: string; id: string; label: string; icon: ReactNode; adminOnly?: boolean; teamOnly?: boolean; siteAdmin?: boolean; always?: boolean; demoOnly?: boolean }
 interface Group { title: string; icon: ReactNode; items: NavItem[] }
@@ -94,9 +95,10 @@ export function Layout({ children }: { children: ReactNode }) {
   }, [])
   useEffect(() => { mainRef.current?.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior }) }, [page])
   const live = useAttention((a) => a.rows); const welcome = useHelpSeen((h) => h.welcome)
-  useEffect(() => { if (user) void useHelpSeen.getState().check(user) }, [user])
+  const pwNeeded = usePasswordNotice((p) => p.needed)
+  useEffect(() => { if (user) { void useHelpSeen.getState().check(user); void usePasswordNotice.getState().check(user, orgs.find((o) => o.id === user.org_id)?.kind === 'customer') } }, [user, orgs])
   useEffect(() => { if (mode !== 'live' || !user) return; const go = () => { if (document.visibilityState === 'visible') void useAttention.getState().refresh(isSuper) }; go(); const i = setInterval(go, 60000); return () => clearInterval(i) }, [mode, user, isSuper])
-  const open = mode === 'live' ? attentionCount(live) : alertsFor(role).filter((a) => a.t <= t && a.sev !== 'info' && a.sev !== 'low').length
+  const open = (mode === 'live' ? attentionCount(live) + (pwNeeded ? 1 : 0) : alertsFor(role).filter((a) => a.t <= t && a.sev !== 'info' && a.sev !== 'low').length)
   useEffect(() => { let last = performance.now(); const id = setInterval(() => { const n = performance.now(); tick(n - last); last = n }, 100); return () => clearInterval(id) }, [tick])
   useEffect(() => { const f = () => set({ page: location.hash.slice(1) || 'command' }); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [set])
   useEffect(() => { const ok = allowedPages(role); if (!ok.includes(page)) go(ok.includes('command') ? 'command' : ok[0] ?? 'help') }, [role, page, mode, user, orgs])
@@ -146,6 +148,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         {isSuper && role !== 'superadmin' && <div className="flex flex-wrap items-center justify-center gap-3 bg-amber-100 px-4 py-2 text-[14px] font-semibold text-amber-900"><Eye size={16} /> Previewing as {org?.name ?? role}. This is exactly what their users can see.<button onClick={() => setRole('superadmin')} className="rounded-full bg-amber-900 px-3.5 py-1 text-[13px] font-bold text-white">Exit preview</button></div>}
         <SyncBar />
+        {pwNeeded && page !== 'account' && !hasFeature(role, 'alerts') && <div role="status" className="flex flex-wrap items-center justify-center gap-3 border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-[14.5px] font-semibold text-amber-900"><span>Your administrator chose your password. Please choose your own.</span><button onClick={() => { nav('account'); setTimeout(() => document.getElementById('change-password')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150) }} title="Go to the change-password form" className="rounded-full bg-amber-700 px-4 py-1.5 text-[13.5px] font-bold text-white hover:bg-amber-800">Change password</button></div>}
         {welcome && page !== 'help' && <div role="status" className="flex flex-wrap items-center justify-center gap-3 border-b border-cyan-200 bg-cyan-50 px-4 py-2.5 text-[14.5px] font-semibold text-cyan-900"><BookOpen size={17} className="shrink-0" /><span>Welcome to Tex-Trak. Start with <b>Help and training</b>: a short guide to the things you can do here.</span><button onClick={() => nav('help')} title="Open the guide for the parts of Tex-Trak you can use" className="rounded-full bg-cyan-700 px-4 py-1.5 text-[13.5px] font-bold text-white hover:bg-cyan-800">Open Help and training</button></div>}
         <header className="top-glass relative z-10 flex items-center gap-3 border-b border-stone-200/70 px-3 py-2 sm:px-4 sm:py-3.5 xl:px-8">
           <button onClick={() => setMenu(true)} className={`place-items-center rounded-full border border-stone-200 xl:hidden ${isCust ? 'order-last ml-1 flex h-12 shrink-0 items-center gap-2 bg-white px-4 text-[16px] font-extrabold text-stone-900' : 'grid h-10 w-10'}`} aria-label="Menu"><Menu size={isCust ? 22 : 18} />{isCust && 'Menu'}</button>

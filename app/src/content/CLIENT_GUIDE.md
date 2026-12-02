@@ -39,7 +39,7 @@ A client administrator can only give staff features that your company already ha
 
 ## 2. Getting started
 
-The first time you sign in, **Help and training** is highlighted in the menu. This guide shows only the parts of Tex-Trak that your account can open.
+The first time you sign in, **Help and training** is highlighted in the menu. This guide shows only the parts of Tex-Trak that your account can open. Your administrator chose your first password, so an alert asks you to change it: press **Change password** in the alert.
 
 ### Finding your way
 Press **Search or jump to…** at the top of any screen (or **Ctrl + K**, or the **/** key) and type a few letters, such as *ward*, *register* or *password*. Choose a page with the arrow keys and Enter, or tap it. This is the quickest way to reach any page, including the ones tucked inside the menu sections. **Help and training** has its own search box, so you can look up any word in this guide.

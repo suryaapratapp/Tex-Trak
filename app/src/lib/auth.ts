@@ -3,6 +3,7 @@ import { SUPABASE_URL, supabase } from './supabase'
 import { useStore } from '../store'
 import { isNetworkError, isNative, kvDel, kvGet, kvSet } from './offline'
 import { startTracking, stopTracking } from '../native/tracking'
+import { usePasswordNotice } from './passwordNotice'
 import { checkSession, onAuthDoubt, SIGNED_OUT_NOTICE } from './sessionGuard'
 
 export type AccountRole = 'superadmin' | 'org_admin' | 'staff'
@@ -127,7 +128,7 @@ export const useAuth = create<A>((set, get) => ({
   changePassword: async (current, next) => {
     const u = get().user; if (!u) return 'Sign in again.'; if (next.length < 8) return 'Use at least 8 characters.'
     const { error: e1 } = await supabase.auth.signInWithPassword({ email: emailOf(u.username), password: current }); if (e1) return 'Your current password is not right.'
-    const { error } = await supabase.auth.updateUser({ password: next }); return error ? error.message : null
+    const { error } = await supabase.auth.updateUser({ password: next, data: { password_changed: true } }); if (!error) usePasswordNotice.getState().changed(u.id); return error ? error.message : null
   },
 }))
 

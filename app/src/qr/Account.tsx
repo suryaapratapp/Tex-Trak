@@ -43,9 +43,9 @@ export default function Account(): React.ReactElement {
           <div className="grid grid-cols-2 gap-2"><button onClick={() => feedback(true)} className={`${btnGhost} min-h-[52px] !px-2`}>Play success</button><button onClick={() => feedback(false)} className={`${btnGhost} min-h-[52px] !px-2`}>Play error</button></div></Section>
         <Section title="Where you are signed in" sub="Several people can use this account at the same time. Signing out normally ends only the phone or computer in your hand.">
           <button onClick={async () => { if (!(await ask('Sign out on every phone and computer using this account, including this one? Anyone else sharing it will need to sign in again. Their screens usually notice within a couple of minutes.', 'Sign out everywhere'))) return; const e = await signOutEverywhere(); if (e) setM({ k: 'error', t: e }) }} className={`${btnGhost} min-h-[48px]`}>Sign out on every device</button></Section>
-        <Section title="Change password" sub="Use at least 8 characters.">
+        <div id="change-password"><Section title="Change password" sub="Use at least 8 characters.">
           <div className="space-y-4"><Field label="Current password"><PasswordInput value={f.cur} onChange={(v) => setF({ ...f, cur: v })} autoComplete="current-password" /></Field><Field label="New password"><PasswordInput value={f.next} onChange={(v) => setF({ ...f, next: v })} autoComplete="new-password" /></Field><Field label="Repeat new password"><PasswordInput value={f.rep} onChange={(v) => setF({ ...f, rep: v })} autoComplete="new-password" /></Field>
-            {m && <Notice kind={m.k} onClose={() => setM(null)}>{m.t}</Notice>}<button disabled={!f.cur || f.next.length < 8} onClick={submit} className={`${btnPrimary} w-full`}>Change password</button></div></Section>
+            {m && <Notice kind={m.k} onClose={() => setM(null)}>{m.t}</Notice>}<button disabled={!f.cur || f.next.length < 8} onClick={submit} className={`${btnPrimary} w-full`}>Change password</button></div></Section></div>
       </div>
     </Page>)
 }

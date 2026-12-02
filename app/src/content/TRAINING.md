@@ -40,7 +40,7 @@ Do these in order. Each step needs the one before it.
 
 ## 3. Everyone: signing in and the Android app
 
-A new account sees **Help and training** highlighted in the menu, with a banner, until they open it. The guide shows only the chapters for the modules that person can open.
+A new account sees **Help and training** highlighted in the menu, with a banner, until they open it. The guide shows only the chapters for the modules that person can open. An alert (and, for people without Alerts, a banner) also asks them to change the password the administrator chose, with a button to the change-password form.
 
 **Finding your way.** Press **Search or jump to…** at the top of any screen (or **Ctrl + K**, or the **/** key) and type a few letters, such as *ward*, *register* or *password*. Choose a page with the arrow keys and Enter, or tap it. **Help and training** has its own search box.
 
