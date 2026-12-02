@@ -21,7 +21,7 @@ export function LayoutSheet({ form, onClose, onSaved }: { form: LayoutForm; onCl
   const [count, setCount] = useState(form.kind === 'ward' && form.ward ? '1' : '4')
   const [prefix, setPrefix] = useState(addingTo.length ? sortNames(addingTo.map((l) => l.bay))[0].replace(/\d+$/, '') : 'Bay ')
   const [start, setStart] = useState(String(highest + 1))
-  const [each, setEach] = useState(() => { const from = form.kind === 'slots' && form.bay ? inWard.filter((l) => l.bay === form.bay) : inWard; return String(from[0]?.slots ?? 1) })
+  const [each, setEach] = useState(() => { const from = form.kind === 'slots' && form.bay ? inWard.filter((l) => l.bay === form.bay) : form.kind !== 'hospital' && !form.ward ? locs.filter((l) => l.hospitalId === form.hospitalId) : inWard; return String(from[0]?.slots ?? 1) })
   const n = Math.min(100, Math.max(0, +count || 0)); const bays = Array.from({ length: n }, (_, i) => `${prefix}${(+start || 1) + i}`.trim())
   const floors = form.kind === 'hospital' ? [] : [...new Set([...locs.filter((l) => l.hospitalId === form.hospitalId).map((l) => l.floor), ...FLOORS])]
 
@@ -52,15 +52,15 @@ export function LayoutSheet({ form, onClose, onSaved }: { form: LayoutForm; onCl
     setBusy(true); setError('')
     const r = form.kind === 'hospital' ? await saveHospital()
       : form.kind === 'rename' ? await layout('qr_edit_ward', { p_hospital: form.hospitalId, p_floor: form.floor, p_ward: form.ward, p_new_floor: floor, p_new_ward: name })
-        : form.kind === 'slots' ? await layout('qr_set_slots', { p_hospital: form.hospitalId, p_floor: form.floor, p_ward: form.ward, p_bay: form.bay ?? null, p_slots: items(each) })
+        : form.kind === 'slots' ? await layout('qr_set_slots', { p_hospital: form.hospitalId, p_floor: form.floor || null, p_ward: form.ward || null, p_bay: form.bay ?? null, p_slots: items(each) })
           : await layout('qr_add_bays', { p_hospital: form.hospitalId, p_floor: floor, p_ward: name, p_bays: bays, p_slots: items(each) })
     setBusy(false); if (!r.ok) return setError(r.message)
     onSaved({ id: 'id' in r ? r.id : undefined, floor: floor.trim() || undefined, message: r.message }); onClose()
   }
-  const title = form.kind === 'hospital' ? (form.hospital ? 'Name and map position' : 'Add a hospital') : form.kind === 'rename' ? 'Rename or move ward' : form.kind === 'slots' ? (form.bay ? `Items in ${form.bay}` : `Items per bay in ${form.ward}`) : form.ward ? `Add bays to ${form.ward}` : 'Add a ward'
+  const title = form.kind === 'hospital' ? (form.hospital ? 'Name and map position' : 'Add a hospital') : form.kind === 'rename' ? 'Rename or move ward' : form.kind === 'slots' ? (form.bay ? `Items in ${form.bay}` : form.ward ? `Items per bay in ${form.ward}` : 'Items per bay, whole hospital') : form.ward ? `Add bays to ${form.ward}` : 'Add a ward'
   const positionOk = !(canPlace && where === 'new') || !draftProblem({ ...draft, name: name.trim() || 'x', kind: 'hospital' })
   const ready = form.kind === 'slots' ? items(each) > 0 : name.trim().length >= 2 && positionOk && (form.kind !== 'ward' || (n > 0 && floor.trim() && items(each) > 0))
-  const eachField = <Field label={form.kind === 'slots' ? (form.bay ? 'How many items this bay holds' : 'How many items each bay holds') : 'Items in each bay'} hint="Between 1 and 50."><input value={each} onChange={(e) => setEach(e.target.value.replace(/\D/g, '').slice(0, 2))} inputMode="numeric" className={inputCls} /></Field>
+  const eachField = <Field label={form.kind === 'slots' ? (form.bay ? 'How many items this bay holds' : form.ward ? 'How many items each bay holds' : 'How many items every bay in this hospital holds') : 'Items in each bay'} hint="Between 1 and 50."><input value={each} onChange={(e) => setEach(e.target.value.replace(/\D/g, '').slice(0, 2))} inputMode="numeric" className={inputCls} /></Field>
   return (
     <Sheet title={title} onClose={onClose}>
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (ready && !busy) void save() }}>

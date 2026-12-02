@@ -6,6 +6,8 @@ import { go } from '../store'
 import { QrImg } from '../components/QrImg'
 import { btnPrimary, btnGhost, Field, inputCls, Notice, Section } from './ui'
 import { batchCodes, capacity, DEFAULT_FORMAT, serialCode, seriesKey, useQr, type Batch } from './store'
+import { ExportButtons } from '../components/FileButtons'
+import { downloadTable } from '../lib/sheet'
 
 const CHIPS = [100, 500, 1000, 5000, 10000, 50000]
 const Num = ({ n, c }: { n: number; c: string }) => <span className="mr-3 inline-grid h-7 w-7 place-items-center rounded-full text-[13px] font-extrabold text-white" style={{ background: c }}>{n}</span>
@@ -27,13 +29,13 @@ export default function Labels() {
   const gen = async () => { if (register === null || !saved) return; setBad(false); const r = await generate(product, name, n, register, +dueDays || 7); if (r.error || !r.batch) { setBad(true); return setMsg(r.error ?? 'Something went wrong.') }; setMsg(`${r.batch.count.toLocaleString('en-GB')} codes issued: ${r.batch.first} to ${r.batch.last}`); setSheet(0) }
   useEffect(() => { setDraft(format) }, [format])
   const last = batches[0]
-  const csv = (b: Batch) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['Code\n' + batchCodes(b).join('\n')], { type: 'text/csv' })); a.download = `labels-${b.first}-${b.last}.csv`; a.click() }
+  const rowsOf = (b: Batch) => [['Code'], ...batchCodes(b).map((c) => [c])]; const fileOf = (b: Batch) => `labels-${b.first}-${b.last}`
   void DEFAULT_FORMAT
   return (
     <Page title="Generate QR codes" sub="Make a batch of label codes to print or export" right={<button onClick={() => go('qrregister')} className="rounded-lg border border-stone-200 bg-white px-5 py-3 text-[14.5px] font-medium text-stone-700 hover:bg-stone-50">Back to Register labels</button>}>
       <div className="mx-auto max-w-[900px] space-y-6">
         <Section title={<span className="flex items-center"><Num n={1} c="#5340e0" />What are you labelling?</span>}>
-          <div className="grid gap-4 sm:grid-cols-2"><Field label="Product code" hint="The middle block of the code. Letters and digits only."><input value={product} onChange={(e) => setProduct(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} className={inputCls} /></Field><Field label="Product name" hint="For reporting; not part of the code."><input value={name} onChange={(e) => setName(e.target.value)} className={inputCls} /></Field></div>
+          <div className="grid gap-4 sm:grid-cols-2"><Field label="Product code" hint="The middle block of the code. Letters and digits only."><input value={product} onChange={(e) => setProduct(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} className={inputCls} /></Field><Field label="Product type" hint="Optional: bed screen, privacy curtain and so on. Shown in Products and Reports; not part of the code."><input value={name} onChange={(e) => setName(e.target.value.slice(0, 60))} list="qr-label-types" placeholder="Curtain" maxLength={60} className={inputCls} /><datalist id="qr-label-types">{[...new Set(['Curtain', ...Object.values(useQr.getState().products).map((p) => p.type)])].map((t) => <option key={t} value={t} />)}</datalist></Field></div>
           <div className="mt-4 max-w-sm"><Field label="How many labels?" hint={`Up to ${cap.toLocaleString('en-GB')} in one run. Each number is issued once, ever.`}><input type="number" min={1} max={50000} value={count} onChange={(e) => setCount(+e.target.value)} className={inputCls} /></Field></div>
           <div className="mt-3 flex flex-wrap gap-2">{CHIPS.map((c) => <button key={c} onClick={() => setCount(c)} className={`rounded-full px-4 py-1.5 text-[14px] font-bold ${count === c ? 'bg-cyan-600 text-white' : 'border border-stone-200 bg-white text-stone-700'}`}>{c.toLocaleString('en-GB')}</button>)}</div>
           <details className="mt-5 border-t border-stone-100 pt-4"><summary className="cursor-pointer text-[14.5px] font-bold text-cyan-700">Optional details for this run</summary><div className="mt-3 max-w-xs"><Field label="Change due after (days)" hint="How long each one stays up before it is flagged. Default 7."><input value={dueDays} onChange={(e) => setDueDays(e.target.value.replace(/\D/g, ''))} inputMode="numeric" className={inputCls} /></Field></div></details>
@@ -54,10 +56,10 @@ export default function Labels() {
         <Section title={<span className="flex items-center"><Num n={3} c="#d9622b" />Print or export</span>}>
           {!last ? <div className="py-8 text-center"><div className="text-[17px] font-extrabold text-stone-900">No labels generated yet</div><div className="mt-1 text-[14px] text-stone-500">Generated codes appear here, ready to download or print.</div></div> : <div className="space-y-5">
             {msg && <Notice kind={bad ? 'error' : 'ok'}>{msg}</Notice>}
-            <div className="flex flex-wrap items-center gap-3"><button onClick={() => csv(last)} className={`${btnGhost} flex items-center gap-2`}><Download size={16} /> Download CSV</button>
+            <div className="flex flex-wrap items-center gap-3"><ExportButtons label="Download" name={fileOf(last)} sheet="Labels" rows={() => rowsOf(last)} />
               {last.count > 500 && <select value={sheet} onChange={(e) => setSheet(+e.target.value)} className="h-12 rounded-2xl border border-stone-200 bg-white px-4 text-[14.5px] font-semibold">{Array.from({ length: Math.ceil(Math.min(last.count, 5000) / 500) }, (_, i) => <option key={i} value={i}>Sheet {i + 1} ({i * 500 + 1}–{Math.min(last.count, i * 500 + 500)})</option>)}</select>}
               <button onClick={() => setPrinting({ b: last, sheet })} className={`${btnPrimary} flex items-center gap-2`}><Printer size={16} /> Print sheet (28 × 34 mm labels)</button></div>
-            <div><div className="mb-2 text-[13px] font-bold uppercase tracking-wider text-stone-400">Recent batches</div><ul className="divide-y divide-stone-100">{batches.map((b) => <li key={b.id} className="flex items-center justify-between gap-3 py-3 text-[14px]"><span><span className="mono font-bold">{b.first}</span> to <span className="mono font-bold">{b.last}</span><span className="block text-stone-500">{b.count.toLocaleString('en-GB')} × {b.name} · {b.registered ? 'registered' : 'codes only'} · {new Date(b.ts).toLocaleDateString('en-GB')}</span></span><button onClick={() => csv(b)} className="text-[13.5px] font-bold text-cyan-700 hover:underline">CSV</button></li>)}</ul></div></div>}
+            <div><div className="mb-2 text-[13px] font-bold uppercase tracking-wider text-stone-400">Recent batches</div><ul className="divide-y divide-stone-100">{batches.map((b) => <li key={b.id} className="flex items-center justify-between gap-3 py-3 text-[14px]"><span><span className="mono font-bold">{b.first}</span> to <span className="mono font-bold">{b.last}</span><span className="block text-stone-500">{b.count.toLocaleString('en-GB')} × {b.name} · {b.registered ? 'registered' : 'codes only'} · {new Date(b.ts).toLocaleDateString('en-GB')}</span></span><span className="flex gap-3"><button onClick={() => void downloadTable(fileOf(b), rowsOf(b), 'xlsx', 'Labels')} className="text-[13.5px] font-bold text-cyan-700 hover:underline">Excel</button><button onClick={() => void downloadTable(fileOf(b), rowsOf(b), 'csv')} className="text-[13.5px] font-bold text-cyan-700 hover:underline">CSV</button></span></li>)}</ul></div></div>}
         </Section>
       </div>
       {printing && <Sheet batch={printing.b} sheet={printing.sheet} onDone={() => setPrinting(null)} />}

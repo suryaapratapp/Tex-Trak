@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Download, Droplets, Leaf, PackageCheck, Recycle } from 'lucide-react'
+import { downloadTable } from '../lib/sheet'
 import { Card, CardHead, Chip, Kpi, Page } from '../components/ui'
 import { fmtT, getWorld } from '../sim/engine'
 import { PRODUCTS } from '../sim/world'
@@ -48,14 +49,15 @@ export default function Esg() {
     ['E3 Water avoided (net of laundering)', `${water.toFixed(0)} L`, 'Cycle LCA factors', 'Modelled'],
     ['Inventory shrinkage', `${((missing / snap.loc.length) * 100).toFixed(1)} %`, 'RFID reconciliation', 'Measured'],
   ]
-  const download = (kind: 'json' | 'csv') => {
+  const download = (kind: 'json' | 'csv' | 'xlsx') => {
     const data = rows.map(([metric, value, source, quality]) => ({ metric, value, source, quality, generated_at_sim: fmtT(t), standard: 'ISO 14040/14044' }))
+    if (kind === 'xlsx') return void downloadTable('textrak-csrd-datapoints', [['metric', 'value', 'source', 'quality', 'generated_at_sim', 'standard'], ...data.map((d) => Object.values(d))], 'xlsx', 'CSRD datapoints')
     const body = kind === 'json' ? JSON.stringify(data, null, 2) : ['metric,value,source,quality,generated_at_sim,standard', ...data.map((d) => Object.values(d).map((x) => `"${x}"`).join(','))].join('\n')
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type: kind === 'json' ? 'application/json' : 'text/csv' })); a.download = `textrak-csrd-${kind === 'json' ? 'datapoints.json' : 'datapoints.csv'}`; a.click()
   }
   return (
     <Page demo title="Impact" sub="Environmental and financial impact."
-      right={<div className="flex gap-2"><button onClick={() => download('csv')} className="flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-medium text-slate-700 ring-1 ring-slate-200"><Download size={13} /> CSV</button><button onClick={() => download('json')} className="flex items-center gap-1.5 rounded-lg bg-ink-900 px-3 py-1.5 text-xs font-medium text-white"><Download size={13} /> CSRD datapoints (JSON)</button></div>}>
+      right={<div className="flex gap-2"><button onClick={() => download('xlsx')} className="flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-medium text-slate-700 ring-1 ring-slate-200"><Download size={13} /> Excel</button><button onClick={() => download('csv')} className="flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-medium text-slate-700 ring-1 ring-slate-200"><Download size={13} /> CSV</button><button onClick={() => download('json')} className="flex items-center gap-1.5 rounded-lg bg-ink-900 px-3 py-1.5 text-xs font-medium text-white"><Download size={13} /> CSRD datapoints (JSON)</button></div>}>
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi label="CO₂e avoided today (pilot)" value={`${co2.toFixed(0)} kg`} tone="good" icon={<Leaf size={15} />} sub={`≈ ${annual.toFixed(0)} t / yr projected for a 300-bed hospital`} />
         <Kpi label="Water avoided" value={`${water.toFixed(0)} L`} icon={<Droplets size={15} />} sub="net of laundering" />

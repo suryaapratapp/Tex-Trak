@@ -6,6 +6,8 @@ import { useAuth } from '../lib/auth'
 import { ago, useLiveData, useLiveLoad, type LItem } from '../lib/liveData'
 import { useStore } from '../store'
 import { btnGhost, btnPrimary, Field, inputCls, Notice } from '../qr/ui'
+import { ExportButtons } from '../components/FileButtons'
+import { SHEET_ACCEPT, tableText } from '../lib/sheet'
 
 const sel = 'h-10 rounded-lg border border-stone-200 bg-white px-3 text-[14px]'
 const csvRows = (t: string) => { const lines = t.split(/\r?\n/).filter((l) => l.trim()); if (lines.length < 2) return []; const split = (l: string) => l.split(',').map((c) => c.replace(/^"|"$/g, '').trim()); const head = split(lines[0]).map((h) => h.toLowerCase().replace(/[^a-z]/g, '')); return lines.slice(1).map((l) => { const c = split(l); const o: Record<string, string> = {}; head.forEach((h, i) => (o[h] = c[i] ?? '')); return o }) }
@@ -29,7 +31,7 @@ export default function InventoryLive() {
     setMsg({ k: 'ok', t: 'Item added.' }); setF({ ...f, epc: '', qr: '', barcode: '' }); await load()
   }
   const importCsv = async (file: File) => {
-    setMsg(null); const rows = csvRows(await file.text()); if (!rows.length) return setMsg({ k: 'error', t: 'The file is empty, or has no header row.' })
+    setMsg(null); let text = ''; try { text = await tableText(file) } catch (e) { return setMsg({ k: 'error', t: (e as Error).message }) } const rows = csvRows(text); if (!rows.length) return setMsg({ k: 'error', t: 'The file is empty, or has no header row.' })
     const have = new Set(mine.flatMap((i) => [i.epc, i.qr, i.barcode].filter(Boolean) as string[])); const seen = new Set<string>(); let skipped = 0; const out: Record<string, unknown>[] = []
     for (const r of rows) {
       const epc = (r.epc || r.rfid || r.tag || '').toUpperCase().replace(/[^0-9A-F]/g, '') || null; const qr = (r.qr || r.qrcode || '').toUpperCase() || null; const barcode = (r.barcode || r.ean || r.upc || '').toUpperCase() || null; const product = r.product || r.name || r.type
@@ -42,19 +44,19 @@ export default function InventoryLive() {
     for (let i = 0; i < out.length; i += 400) { const { error } = await supabase.from('items').insert(out.slice(i, i + 400)); if (error) { setBusy(false); return setMsg({ k: 'error', t: `${added} added, then: ${error.message}` }) } added += Math.min(400, out.length - i) }
     setBusy(false); setMsg({ k: 'ok', t: `${added} item${added === 1 ? '' : 's'} imported${skipped ? `, ${skipped} skipped (blank, or already on the list)` : ''}.` }); await load()
   }
-  const template = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['epc,qr,barcode,product,max_cycles,cycles,value\nE28011606000020D1A2B3C4D,TX-GWN-0001,5012345678900,Surgical gown,75,12,42\n'], { type: 'text/csv' })); a.download = 'items-template.csv'; a.click() }
+  const templateRows = [['epc', 'qr', 'barcode', 'product', 'max_cycles', 'cycles', 'value'], ['E28011606000020D1A2B3C4D', 'TX-GWN-0001', '5012345678900', 'Surgical gown', 75, 12, 42]]
 
   return (
     <>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">{role === 'superadmin' && <select value={org} onChange={(e) => setPick(e.target.value)} className={sel} aria-label="Client">{orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select>}<span className="text-[14px] text-stone-500">{mine.length.toLocaleString('en-GB')} items on the list</span></div>
-        <div className="flex gap-2"><input ref={file} type="file" accept=".csv,text/csv" hidden onChange={(e) => { const f1 = e.target.files?.[0]; if (f1) void importCsv(f1); e.target.value = '' }} /><button onClick={() => file.current?.click()} disabled={!org || busy} className={`${btnGhost} flex items-center gap-2`}><Upload size={16} /> Import CSV</button><button onClick={() => setAdd(!add)} disabled={!org} className={`${btnPrimary} flex items-center gap-2`}><Plus size={17} /> Add item</button></div></div>
+        <div className="flex gap-2"><input ref={file} type="file" accept={SHEET_ACCEPT} hidden onChange={(e) => { const f1 = e.target.files?.[0]; if (f1) void importCsv(f1); e.target.value = '' }} /><button onClick={() => file.current?.click()} disabled={!org || busy} className={`${btnGhost} flex items-center gap-2`}><Upload size={16} /> Import Excel or CSV</button><button onClick={() => setAdd(!add)} disabled={!org} className={`${btnPrimary} flex items-center gap-2`}><Plus size={17} /> Add item</button></div></div>
       {msg && <div className="mb-4"><Notice kind={msg.k} onClose={() => setMsg(null)}>{msg.t}</Notice></div>}
       {add && <Card className="mb-5 space-y-4 p-5"><div className="grid gap-4 md:grid-cols-3 xl:grid-cols-6"><Field label="Product" required><input value={f.product} onChange={(e) => setF({ ...f, product: e.target.value })} placeholder="e.g. Surgical gown" className={inputCls} /></Field><Field label="RFID tag (EPC)"><input value={f.epc} onChange={(e) => setF({ ...f, epc: e.target.value })} className={`${inputCls} mono`} /></Field><Field label="QR code"><input value={f.qr} onChange={(e) => setF({ ...f, qr: e.target.value })} className={`${inputCls} mono`} /></Field><Field label="Barcode"><input value={f.barcode} onChange={(e) => setF({ ...f, barcode: e.target.value })} className={`${inputCls} mono`} /></Field><Field label="Washes allowed"><input value={f.max} onChange={(e) => setF({ ...f, max: e.target.value.replace(/\D/g, '') })} className={inputCls} /></Field><Field label="Value (£)"><input value={f.value} onChange={(e) => setF({ ...f, value: e.target.value.replace(/[^\d.]/g, '') })} className={inputCls} /></Field></div>
-        <div className="flex gap-3"><button disabled={busy || !f.product.trim() || (!f.epc.trim() && !f.qr.trim() && !f.barcode.trim())} onClick={addOne} className={btnPrimary}>Add item</button><button onClick={template} className={btnGhost}>Download CSV template</button></div></Card>}
+        <div className="flex gap-3"><button disabled={busy || !f.product.trim() || (!f.epc.trim() && !f.qr.trim() && !f.barcode.trim())} onClick={addOne} className={btnPrimary}>Add item</button><ExportButtons label="Template" name="items-template" sheet="Items" rows={templateRows} /></div></Card>}
 
       {loaded && mine.length === 0 ? (
-        <Card className="p-10 text-center"><div className="mx-auto max-w-lg"><h3 className="text-[18px] font-semibold text-stone-900">No items yet</h3><p className="mt-2 text-[14.5px] text-stone-500">Import your list of tagged items (RFID tag, QR code, product) as a CSV, or add them one at a time. Once readers are set up under Super Admin, every read moves an item here automatically.</p><div className="mt-5 flex justify-center gap-3"><button onClick={() => file.current?.click()} className={btnPrimary}>Import CSV</button><button onClick={template} className={btnGhost}>Download template</button></div></div></Card>
+        <Card className="p-10 text-center"><div className="mx-auto max-w-lg"><h3 className="text-[18px] font-semibold text-stone-900">No items yet</h3><p className="mt-2 text-[14.5px] text-stone-500">Import your list of tagged items (RFID tag, QR code, product) as a CSV, or add them one at a time. Once readers are set up under Super Admin, every read moves an item here automatically.</p><div className="mt-5 flex justify-center gap-3"><button onClick={() => file.current?.click()} className={btnPrimary}>Import Excel or CSV</button><ExportButtons label="Template" name="items-template" sheet="Items" rows={templateRows} /></div></div></Card>
       ) : (<>
         <div className="mb-5 grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-4">{products.map((p) => { const m = mine.filter((i) => i.product === p); return (
           <button key={p} onClick={() => setProd(prod === p ? 'all' : p)} className={`card p-4 text-left transition hover:border-cyan-200 ${prod === p ? 'ring-2 ring-cyan-500' : ''}`}><div className="text-[14px] font-medium text-stone-800">{p}</div><div className="mt-1 text-[28px] font-semibold leading-none">{m.length}</div>

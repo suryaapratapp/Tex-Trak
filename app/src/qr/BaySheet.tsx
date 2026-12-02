@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { CheckCircle2, Repeat2 } from 'lucide-react'
+import { CheckCircle2, Minus, Plus, Repeat2 } from 'lucide-react'
+import { useStore } from '../store'
+import { hasFeature } from '../sim/registry'
 import { Sheet } from './Sheet'
 import { btnPrimary, DaysChip, Field, inputCls, Notice, ScanField, useFlash } from './ui'
 import { bayItems, fmtDateTime, normalise, REASONS, slotsOf, useQr, type Loc, type Reason } from './store'
@@ -8,7 +10,7 @@ interface Props { loc: Loc; hospital: string; holding: string | null; canHang: b
 
 /** Everything that happens at one bay: hang a curtain, take one down, and hang its replacement. Each step is a scan. */
 export function BaySheet({ loc, hospital, holding, canHang, canTakeDown, onHung, onClose }: Props) {
-  const st = useQr(); const here = bayItems(st.products, loc); const slots = slotsOf(loc); const room = here.length < slots; const { flash, ok, err, clear } = useFlash()
+  const st = useQr(); const manage = hasFeature(useStore((s) => s.role), 'qrlocations'); const [saving, setSaving] = useState(false); const here = bayItems(st.products, loc); const slots = slotsOf(loc); const room = here.length < slots; const { flash, ok, err, clear } = useFlash()
   const [reason, setReason] = useState<Reason>('expired'); const [note, setNote] = useState(''); const [taking, setTaking] = useState(false)
   const [removed, setRemoved] = useState<string | null>(null) // the curtain just taken down from this bay
   const place = { hospitalId: loc.hospitalId, floor: loc.floor, ward: loc.ward, bay: loc.bay }
@@ -23,6 +25,8 @@ export function BaySheet({ loc, hospital, holding, canHang, canTakeDown, onHung,
     const r = await useQr.getState().takeDown(found.code, reason, note.trim() || undefined); if (!r.ok) return err(r.message)
     setRemoved(found.code); setTaking(false); setNote(''); ok(`${found.code} taken down${queued(r.queued)}`)
   }
+  /** Whoever looks after the wards can change how many curtains this bay takes, right here. */
+  const setSlots = async (n: number) => { setSaving(true); const r = await useQr.getState().layout('qr_set_slots', { p_hospital: loc.hospitalId, p_floor: loc.floor, p_ward: loc.ward, p_bay: loc.bay, p_slots: n }); setSaving(false); if (!r.ok) err(r.message); else ok(`${loc.bay} now holds ${n} ${n === 1 ? 'curtain' : 'curtains'}`) }
   const hungBy = (code: string) => st.history.find((h) => h.code === code && h.type === 'installed')?.by
 
   return (
@@ -54,6 +58,9 @@ export function BaySheet({ loc, hospital, holding, canHang, canTakeDown, onHung,
         {holding && !removed && <button type="button" onClick={() => void hang(holding)} className={`${btnPrimary} min-h-[56px] w-full !text-[17px]`}>Hang {holding} here</button>}
         <ScanField instant action="Hang" label={removed ? 'Scan the replacement curtain' : holding ? 'Or scan a different curtain' : here.length ? 'Scan another curtain to hang here' : 'Scan the curtain you are hanging here'} onScan={(c) => void hang(c)} known={() => Object.values(useQr.getState().products).filter((x) => x.status === 'registered').map((x) => x.code)} />
       </>}
+      {!room && canHang && !taking && <p className="rounded-2xl bg-sky-50 p-4 text-[14.5px] font-semibold text-sky-950">This bay is full.{manage ? ' To hang another curtain here, raise the number it holds below, or take one down.' : ' Take one down first, or ask your administrator to raise the number this bay holds.'}</p>}
       {!here.length && !canHang && <p className="text-[14px] text-stone-500">This bay is empty. Your account cannot hang curtains.</p>}
+      {manage && <div className="flex items-center justify-between gap-3 rounded-2xl bg-stone-50 px-4 py-3"><div className="min-w-0"><div className="text-[14.5px] font-bold text-stone-800">Curtains this bay holds</div><div className="text-[12.5px] text-stone-500">{here.length} hanging now</div></div>
+        <div className="flex shrink-0 items-center gap-2"><button type="button" aria-label="Hold one fewer" disabled={saving || slots <= Math.max(1, here.length)} onClick={() => void setSlots(slots - 1)} className="grid h-12 w-12 place-items-center rounded-xl border border-stone-300 bg-white text-stone-700 disabled:opacity-35"><Minus size={18} /></button><b className="w-9 text-center text-[20px] tabular-nums text-stone-900" aria-live="polite">{slots}</b><button type="button" aria-label="Hold one more" disabled={saving || slots >= 50} onClick={() => void setSlots(slots + 1)} className="grid h-12 w-12 place-items-center rounded-xl border border-stone-300 bg-white text-stone-700 disabled:opacity-35"><Plus size={18} /></button></div></div>}
     </Sheet>)
 }

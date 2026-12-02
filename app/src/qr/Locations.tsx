@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { BarChart3, Building2, Download, LayoutGrid, MapPin, Pencil, Plus, Trash2, Upload, X } from 'lucide-react'
+import { BarChart3, Building2, Download, Layers, LayoutGrid, MapPin, Pencil, Plus, Trash2, Upload, X } from 'lucide-react'
 import { Page } from '../components/ui'
 import { ask } from '../components/Confirm'
 import { hasFeature } from '../sim/registry'
@@ -8,6 +8,8 @@ import { btnGhost, btnPrimary, Notice, ScanField, Section, useFlash } from './ui
 import { fill, fmtDateTime, normalise, notRegistered, REASONS, sortFloors, useQr, type Loc } from './store'
 import { feedback } from '../lib/offline'
 import { csvRows } from '../lib/csv'
+import { ExportButtons } from '../components/FileButtons'
+import { SHEET_ACCEPT, tableText } from '../lib/sheet'
 import { usePhone } from '../lib/usePhone'
 import { WardPlan } from './WardPlan'
 import { openPlace } from '../lib/sites'
@@ -18,7 +20,6 @@ import { rememberHospital, rememberedHospital } from './remember'
 const parseCsv = (t: string) => { const lines = t.split(/\r?\n/).filter((l) => l.trim()); if (!lines.length) return []; const split = (l: string) => l.split(',').map((c) => c.replace(/^"|"$/g, '').trim()); const head = split(lines[0]).map((h) => h.toLowerCase()); const col = (n: string) => head.findIndex((h) => h.startsWith(n))
   const [h, c, f, w, b, n] = [col('hospital'), col('code'), col('floor'), col('ward'), col('bay'), col('items')]; if (h < 0 || w < 0 || b < 0) return null
   return lines.slice(1).map(split).filter((r) => r[h] && r[w] && r[b]).map((r) => ({ hospital: r[h], code: c >= 0 ? r[c] : undefined, floor: f >= 0 ? r[f] : undefined, ward: r[w], bay: r[b], items: n >= 0 ? r[n] : undefined })) }
-const download = (name: string, text: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = name; a.click() }
 
 export default function Locations() {
   const st = useQr(); const { hospitals, locs, products, history, org } = st
@@ -54,17 +55,17 @@ export default function Locations() {
     if (!(await ask(`Remove ${what}?`, 'Remove'))) return
     const r = await st.layout(fn, args); if (r.ok) ok(r.message); else err(r.message)
   }
-  const onFile = async (f?: File) => { if (!f) return; const rows = parseCsv(await f.text()); if (!rows) return err('The file needs Hospital, Ward and Bay columns.'); const r = await st.importLocations(rows); if (r.error) return err(r.error); ok(r.added ? `${r.added} new bays added${r.hospitals ? `, ${r.hospitals} new hospital${r.hospitals > 1 ? 's' : ''}` : ''}.` : 'Nothing new: every row was already on the system.') }
-  const exportCsv = () => download('locations.csv', csvRows([['Hospital', 'Code', 'Floor', 'Ward', 'Bay', 'Items'], ...locs.map((l) => { const h = hospitals.find((x) => x.id === l.hospitalId)!; return [h.name, h.code, l.floor, l.ward, l.bay, l.slots] })]))
+  const onFile = async (f?: File) => { if (!f) return; let text = ''; try { text = await tableText(f) } catch (e) { return err((e as Error).message) } const rows = parseCsv(text); if (!rows) return err('The file needs Hospital, Ward and Bay columns.'); const r = await st.importLocations(rows); if (r.error) return err(r.error); ok(r.added ? `${r.added} new bays added${r.hospitals ? `, ${r.hospitals} new hospital${r.hospitals > 1 ? 's' : ''}` : ''}.` : 'Nothing new: every row was already on the system.') }
+  const exportRows = () => [['Hospital', 'Code', 'Floor', 'Ward', 'Bay', 'Items'], ...locs.map((l) => { const h = hospitals.find((x) => x.id === l.hospitalId)!; return [h.name, h.code, l.floor, l.ward, l.bay, l.slots] })]
   const recent = history.filter((h) => h.hospitalId === hospital?.id).slice(0, 12)
 
   const importBox = (
-    <details className="card p-5"><summary className="cursor-pointer text-[15px] font-bold text-stone-800">Import or export a list (CSV)</summary>
-      <p className="mt-3 text-[14px] text-stone-500">Columns needed: <b>Hospital</b>, <b>Floor</b>, <b>Ward</b>, <b>Bay</b>. Optional: <b>Items</b> (how many each bay holds, 1 if left out) and <b>Code</b> (the hospital&rsquo;s short code). Only new bays are added.</p>
-      <div className="mt-3 grid gap-3 sm:grid-cols-3"><input ref={file} type="file" accept=".csv,text/csv" hidden onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = '' }} />
-        {manage && <button onClick={() => file.current?.click()} className={`${btnGhost} flex items-center justify-center gap-2`}><Upload size={16} /> Choose CSV file</button>}
-        {manage && <button onClick={() => download('locations-template.csv', 'Hospital,Code,Floor,Ward,Bay,Items\nExample Hospital,EXH,Ground,Example Ward,Bay 1,2\n')} className={btnGhost}>Download template</button>}
-        <button onClick={exportCsv} disabled={!locs.length} className={`${btnGhost} flex items-center justify-center gap-2 disabled:opacity-40`}><Download size={16} /> Export CSV</button></div></details>)
+    <details className="card p-5"><summary className="cursor-pointer text-[15px] font-bold text-stone-800">Import or export a list (Excel or CSV)</summary>
+      <p className="mt-3 text-[14px] text-stone-500">Columns needed: <b>Hospital</b>, <b>Floor</b>, <b>Ward</b>, <b>Bay</b>. Optional: <b>Items</b> (how many each bay holds, 1 if left out) and <b>Code</b> (the hospital&rsquo;s short code). Only new bays are added. Use the first sheet of an Excel file.</p>
+      <div className="mt-3 flex flex-wrap items-center gap-3"><input ref={file} type="file" accept={SHEET_ACCEPT} hidden onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = '' }} />
+        {manage && <button onClick={() => file.current?.click()} className={`${btnGhost} flex items-center justify-center gap-2`}><Upload size={16} /> Choose Excel or CSV file</button>}
+        {manage && <ExportButtons label="Template" name="locations-template" sheet="Locations" rows={[['Hospital', 'Code', 'Floor', 'Ward', 'Bay', 'Items'], ['Example Hospital', 'EXH', 'Ground', 'Example Ward', 'Bay 1', 2]]} />}
+        <ExportButtons name="locations" sheet="Locations" rows={exportRows} disabled={!locs.length} /></div></details>)
 
   return (
     <Page title="Locations" sub="Hang and take down curtains, ward by ward">
@@ -78,7 +79,7 @@ export default function Locations() {
           <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Hospital">{hospitals.map((h) => <button key={h.id} role="tab" aria-selected={h.id === hospital.id} onClick={() => pickHospital(h.id)} className={`min-h-[48px] shrink-0 rounded-2xl px-4 text-[15px] font-bold ${h.id === hospital.id ? 'bg-stone-900 text-white' : 'border border-stone-200 bg-white text-stone-700'}`}>{h.name}</button>)}
             {editing && <button onClick={() => setForm({ kind: 'hospital' })} className="flex min-h-[48px] shrink-0 items-center gap-1.5 rounded-2xl border-2 border-dashed border-cyan-400 px-4 text-[15px] font-bold text-cyan-800"><Plus size={16} />Hospital</button>}
             {manage && <button onClick={() => { setEditing(!editing); setHolding(null) }} aria-pressed={editing} className={`${editing ? btnPrimary : btnGhost} ml-auto flex min-h-[48px] shrink-0 items-center gap-2 !px-4`}>{editing ? <X size={16} /> : <LayoutGrid size={16} />}{editing ? 'Finish set-up' : 'Set up'}</button>}</div>
-          {editing && <div className="flex flex-wrap gap-2 text-[14px] font-bold"><button onClick={() => setForm({ kind: 'hospital', hospital })} className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-stone-100 px-3.5 text-stone-700"><Pencil size={14} />Name and map position</button><button onClick={() => void remove(hospital.name, 'qr_remove_hospital', { p_id: hospital.id })} className="flex min-h-[44px] items-center gap-1.5 rounded-xl px-3.5 text-rose-600"><Trash2 size={14} />Remove hospital</button></div>}
+          {editing && <div className="flex flex-wrap gap-2 text-[14px] font-bold"><button onClick={() => setForm({ kind: 'hospital', hospital })} className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-stone-100 px-3.5 text-stone-700"><Pencil size={14} />Name and map position</button><button onClick={() => void remove(hospital.name, 'qr_remove_hospital', { p_id: hospital.id })} className="flex min-h-[44px] items-center gap-1.5 rounded-xl px-3.5 text-rose-600"><Trash2 size={14} />Remove hospital</button><button onClick={() => setForm({ kind: 'slots', hospitalId: hospital.id, floor: '', ward: '' })} className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-stone-100 px-3.5 text-stone-700"><Layers size={14} />Items per bay, whole hospital</button></div>}
 
           {editing && <p className="text-[14px] text-stone-500">Tap a bay to change how many items it holds.</p>}
           {!editing && <div className="flex flex-wrap items-center gap-2"><button onClick={() => openPlace({ hospital: hospital.id })} className={`${btnGhost} flex min-h-[48px] items-center gap-2 !px-4`}><BarChart3 size={16} />{hospital.name} dashboard</button>

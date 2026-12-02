@@ -82,7 +82,7 @@ const uid = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Ma
 /** What an operation does to the local copy, so the phone shows the result straight away and keeps showing it until the server confirms. */
 function applyOp(products: Record<string, Product>, op: Op): Record<string, Product> {
   const out = { ...products }; const at = op.at
-  if (op.kind === 'register') { const codes = op.args.codes as string[]; const m = op.args.meta as Meta; for (const c of codes) out[c] = { code: c, productCode: m.productCode ?? 'MVN191', type: m.type ?? 'Curtain', size: m.size, colour: m.colour, batch: m.batch, status: 'registered', registeredAt: at, dueDays: m.dueDays ?? DEFAULT_DUE_DAYS } }
+  if (op.kind === 'register') { const codes = op.args.codes as string[]; const m = op.args.meta as Meta; for (const c of codes) out[c] = { code: c, productCode: m.productCode ?? 'MVN191', type: m.type?.trim() || (out[c]?.type && out[c].type !== 'Curtain' ? out[c].type : 'Curtain'), size: m.size, colour: m.colour, batch: m.batch, status: 'registered', registeredAt: at, dueDays: m.dueDays ?? DEFAULT_DUE_DAYS } }
   const p = out[op.code]; if (!p) return out
   if (op.kind === 'install') out[op.code] = { ...p, status: 'in_use', installedAt: at, dueAt: at + p.dueDays * DAY, place: { hospitalId: op.args.hospital as string, floor: (op.args.floor as string) || undefined, ward: (op.args.ward as string) || undefined, bay: (op.args.bay as string) || undefined } }
   if (op.kind === 'takedown') out[op.code] = { ...p, status: 'removed', installedAt: undefined, dueAt: undefined, place: undefined }
@@ -144,7 +144,7 @@ export const useQr = create<S>((set, get) => {
             if (op.kind === 'takedown') return supabase.rpc('qr_takedown', { p_org: op.org, p_code: op.code, p_reason: a.reason, p_notes: a.notes ?? null, ...base })
             if (op.kind === 'retire') return supabase.rpc('qr_retire', { p_org: op.org, p_code: op.code, p_notes: a.notes ?? null, ...base })
             const m = a.meta as Meta
-            return supabase.rpc('qr_register', { p_org: op.org, p_codes: a.codes, p_batch: m.batch ?? null, p_size: m.size ?? null, p_colour: m.colour ?? null, p_due_days: m.dueDays ?? DEFAULT_DUE_DAYS, p_product: m.productCode ?? 'MVN191', p_type: m.type ?? 'Curtain', ...base })
+            return supabase.rpc('qr_register', { p_org: op.org, p_codes: a.codes, p_batch: m.batch ?? null, p_size: m.size ?? null, p_colour: m.colour ?? null, p_due_days: m.dueDays ?? DEFAULT_DUE_DAYS, p_product: m.productCode ?? 'MVN191', p_type: m.type?.trim() || 'Curtain', ...base })
           }
           let { data, error } = await call()
           if (error && (error.code === 'PGRST301' || /jwt/i.test(error.message))) { await supabase.auth.refreshSession(); ({ data, error } = await call()) }

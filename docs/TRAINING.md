@@ -31,7 +31,7 @@ Do these in order. Each step needs the one before it.
 5. **Add zones** (Super Admin → RFID readers → Zones): the rooms of a site, for example *Goods-in dock*, *Clean store*, *Ward 3*, *Dirty utility*. Pick what happens there (see section 6).
 6. **Add RFID readers** (same page): code, where it is, and the zone it watches.
 7. **Connect each reader** (section 6).
-8. **Import the item list** (Inventory → Import CSV). Readers can only move items that are on the list.
+8. **Import the item list** (Inventory → Import Excel or CSV). Readers can only move items that are on the list.
 9. **Register trackers** (Super Admin → Trackers) for vehicles (section 7).
 10. **Curtains (Synergy):** import locations and generate labels (section 4).
 11. **Switch the top bar to Live data.** *Demo data* shows a built-in example day for demonstrations only.
@@ -59,12 +59,13 @@ If you forget your PIN, choose *Forgot your PIN? Sign in again*. You need intern
 
 ### Before the first job (client admin)
 1. **Set up wards and bays.** Open **Curtains → Locations** and press **Set up wards**. Add the hospital, then press **Add ward**: choose the floor, name the ward and say how many bays it has. **Items in each bay** says how many curtains a bay holds (1 unless you change it). In each ward, **+ Bays** adds more, **Items per bay** changes how many every bay holds (or tap one bay to change only that one), **Rename** changes its name or floor, and the small cross removes an empty bay. A bay or ward with a curtain in it cannot be removed, and a hospital with curtain records is kept. Press **Finish set-up** when done. You can still add many bays at once under *Import or export a list (CSV)* with the columns `Hospital, Code, Floor, Ward, Bay, Items` (`Code` and `Items` are optional).
-2. **Generate labels.** Curtains → Register labels → *Generate QR codes*.
+2. **Generate labels.** Curtains → Register labels → *Generate QR codes*. If you have different kinds of curtain, write the **Product type** (for example *Bed screen* or *Privacy curtain*). It is optional and defaults to *Curtain*.
    - Product code and name, how many (up to 50,000).
    - Check the code format (prefix, letters, digits). Press *Save format* if you changed it.
    - Choose **Yes, register them** so fitters can use the labels straight away.
-   - Print a sheet (28 × 34 mm labels) or download the CSV for a label printer. Printing is done from a computer.
-3. **Change-due time.** In *Register labels* or in the generator, set *Change due after (days)*. The default is 7.
+   - Print a sheet (28 × 34 mm labels) or download the codes as Excel or CSV for a label printer. Printing is done from a computer.
+3. **Register what you already have.** *Register labels* has an optional **Product type** box, then you scan each label, paste a list, or press **Import codes from Excel or CSV** (the first column, or the column headed Code). The type applies to every label in that run, and shows in Products (with a filter) and in Reports. Registering a taken-down curtain again with a new type changes its type; left empty, it keeps the old one.
+4. **Change-due time.** In *Register labels* or in the generator, set *Change due after (days)*. The default is 7.
 
 ### The ward chart (fitters)
 **Curtains → Locations** draws each floor as a plan: wards are rooms along a main corridor, and each box in a room is a bay. Green is up to date, amber needs changing within 2 days, red is overdue and a dashed box is empty. A bay that holds more than one curtain shows how many are in it, such as *1 of 2*, and takes the colour of its most urgent curtain.
@@ -113,7 +114,7 @@ The tabs at the top of the curtain screens move between **Hang**, **Take down**,
 ### Checking the work (client admin)
 - **Dashboard:** what is installed, overdue and due soon.
 - **Products:** search and filter by code, status or hospital. Click a code to see its history.
-- **Reports:** installations and take-downs by period, with CSV export.
+- **Reports:** installations and take-downs by period, with a type column, exported to Excel or CSV.
 
 ---
 
@@ -151,7 +152,7 @@ Every tagged item has a unique RFID tag (an *EPC*). A **reader** at a doorway re
 When washing finishes (processing to clean or in stock) the wash count goes up by one.
 
 ### Step 1: the item list
-Inventory → **Import CSV** (or *Add item*). Columns:
+Inventory → **Import Excel or CSV** (or *Add item*). Columns:
 `epc, qr, barcode, product, max_cycles, cycles, value`
 Each item needs at least one of EPC, QR or barcode. A template can be downloaded on the page.
 
@@ -260,7 +261,7 @@ Super Admin → Trackers → **Add**. Enter the 15-digit **IMEI** (printed on th
 Use 360 seconds. Shorter intervals drain the battery quickly. Take the device outside with open sky: the first fix can take a few minutes.
 
 ### See it
-Set the top bar to **Live data** and open **Live map**. Vehicles and phones appear with their name, last seen and battery.
+Set the top bar to **Live data** and open **Live map**. The filters across the top show only what your client has: **GNSS trackers**, **Vehicles** and **People**. Tick any mix of them, or use *Show all* and *Clear*; the screen remembers your choice. A person is one entry, whether they are on a phone, a computer browser or both: a small phone or laptop icon on their pin and in the list says which.
 
 **Route history.** Click a vehicle or person on the Live map (or press *Route* on **Device status**). Choose a day with the date box, the arrows, or *Today / Yesterday / 2 days ago*. The map draws that day's route with a green start and a red end, and shows the distance, time moving, first and last point and top speed. *Download day (CSV)* saves the points.
 
@@ -344,3 +345,12 @@ Super Admin can switch the top bar between **Live data** (your real clients, dev
 | A page says *Demo data* | Set the top bar to *Live data* (Super Admin), or the page is not connected to live data yet. |
 
 For anything else: **surya@circai.co.uk**.
+
+## 12. Excel and CSV files
+
+Every list you can import or export works as an **Excel (.xlsx)** file or a **CSV** file: locations, products, reports, label codes, route days, stock items, stock locations, the stock ledger and reorder lists. Wherever you see **Export** or **Template**, there is an *Excel* button and a *CSV* button.
+
+- **Importing:** choose an Excel or CSV file. For Excel, the first sheet is read and the first row must be the headings in the template. Dates in Excel date cells are read as `2026-12-31`. Older `.xls` files are not accepted: in Excel use *Save As* and choose *Excel Workbook (.xlsx)*.
+- **Text stays text.** Codes such as `007` keep their zeros in Excel exports, and nothing typed into Tex-Trak can run as a formula when you open a file.
+- **Size.** Lists up to 25 MB, 100,000 rows and 300 columns can be read.
+- **Items per bay.** In the locations list, the optional **Items** column says how many curtains each bay holds (1 when left out). To change it later, open a bay and use the **+** and **−** buttons under *Curtains this bay holds* (people who manage the wards see them), or press *Set up* then *Items per bay* for a ward or *Items per bay, whole hospital*.

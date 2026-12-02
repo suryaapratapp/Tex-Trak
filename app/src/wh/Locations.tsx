@@ -5,6 +5,8 @@ import { Page } from '../components/ui'
 import { go } from '../store'
 import { supabase } from '../lib/supabase'
 import { csvDownload, fmtQty, LOC_KINDS, norm, parseCsv, useIndex, useWh, useWhOrg, whWrite, type Loc, type LocKind } from './store'
+import { ExportButtons } from '../components/FileButtons'
+import { SHEET_ACCEPT, tableText } from '../lib/sheet'
 import { btnDanger, btnGhost, btnPrimary, btnSmall, Empty, Field, inputCls, Meter, Notice, Pill, Section, TD, TH, useFlash, useTakePrefill } from './ui'
 
 const KIND_HELP: Record<LocKind, string> = { warehouse: 'A whole site', zone: 'An area', shelf: 'A shelf', bin: 'A bin or tote', dock: 'Loading dock', quarantine: 'Held stock', damage: 'Damaged stock', packing: 'Packing bench' }
@@ -24,7 +26,7 @@ export default function Locations() {
   }
   const del = async () => { if (!edit) return; if (!(await ask(`Delete this location? This cannot be undone.`))) return; setBusy(true); const r = await whWrite(supabase.from('wh_locations').delete().eq('id', edit.id).eq('org_id', org)); setBusy(false); if (!r.ok) return err(r.message); ok('Location deleted.'); setShow(false); setEdit(null) }
   const run = async (fl: File) => {
-    const data = parseCsv(await fl.text()); if (!data.length) return err('The file is empty or has no header row.')
+    let text = ''; try { text = await tableText(fl) } catch (e) { return err((e as Error).message) } const data = parseCsv(text); if (!data.length) return err('The file is empty or has no header row.')
     const seen = new Set<string>(); const good: Record<string, unknown>[] = []; const bad: string[] = []
     data.forEach((r, i) => { const code = norm(r.code ?? ''); if (!code) return bad.push(`Row ${i + 2}: no code.`); if (seen.has(code)) return; seen.add(code); const kind = (r.kind || 'shelf').toLowerCase(); if (!LOC_KINDS.includes(kind as LocKind)) return bad.push(`Row ${i + 2}: unknown type “${r.kind}”.`); good.push({ org_id: org, code, name: r.name || code, kind, capacity: r.capacity ? Number(r.capacity) : null }) })
     let n = 0; for (let i = 0; i < good.length; i += 200) { const c = good.slice(i, i + 200); const { error } = await supabase.from('wh_locations').upsert(c, { onConflict: 'org_id,code' }); if (error) bad.push(error.message); else n += c.length }
@@ -42,8 +44,8 @@ export default function Locations() {
         {flash && <Notice kind={flash.kind} onClose={clear}>{flash.text}</Notice>}
         {imp && <Section title="Import locations" sub="Existing codes are updated. Use parent to place one location inside another.">
           <p className="mono mb-3 rounded-xl bg-stone-50 p-3 text-[12.5px] text-stone-600">code, name, kind, parent, capacity</p>
-          <div className="flex flex-wrap gap-3"><button onClick={() => csvDownload('locations-template.csv', [['code', 'name', 'kind', 'parent', 'capacity'], ['A', 'Aisle A', 'zone', '', ''], ['A-01-01', 'Aisle A, bay 1, shelf 1', 'shelf', 'A', '200']])} className={btnGhost + ' flex items-center gap-2 !px-4 !py-2.5 !text-[14px]'}><Download size={16} />Template</button>
-            <input ref={file} type="file" accept=".csv,text/csv" hidden onChange={(e) => { const fl = e.target.files?.[0]; if (fl) void run(fl); e.target.value = '' }} /><button onClick={() => file.current?.click()} className={btnPrimary + ' flex items-center gap-2 !px-4 !py-2.5 !text-[14px]'}><Upload size={16} />Choose CSV file</button></div></Section>}
+          <div className="flex flex-wrap gap-3"><ExportButtons label="Template" name="locations-template" sheet="Locations" className={'flex items-center gap-2 rounded-xl border border-stone-200 bg-white !px-4 !py-2.5 text-[14px] font-bold text-stone-700 hover:bg-stone-50'} rows={[['code', 'name', 'kind', 'parent', 'capacity'], ['A', 'Aisle A', 'zone', '', ''], ['A-01-01', 'Aisle A, bay 1, shelf 1', 'shelf', 'A', '200']]} />
+            <input ref={file} type="file" accept={SHEET_ACCEPT} hidden onChange={(e) => { const fl = e.target.files?.[0]; if (fl) void run(fl); e.target.value = '' }} /><button onClick={() => file.current?.click()} className={btnPrimary + ' flex items-center gap-2 !px-4 !py-2.5 !text-[14px]'}><Upload size={16} />Choose Excel or CSV file</button></div></Section>}
         {show && (
           <Section title={edit ? `Edit ${edit.code}` : 'New location'}>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

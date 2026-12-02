@@ -5,6 +5,8 @@ import { Page } from '../components/ui'
 import { go } from '../store'
 import { supabase } from '../lib/supabase'
 import { csvDownload, fmtDate, fmtMoney, fmtQty, locName, norm, onHand, parseCsv, useIndex, useWh, useWhOrg, whRpc, whWrite, type Item } from './store'
+import { ExportButtons } from '../components/FileButtons'
+import { SHEET_ACCEPT, tableText } from '../lib/sheet'
 import { btnDanger, btnGhost, btnPrimary, btnSmall, Empty, Field, inputCls, Notice, Pill, RemoveBtn, Section, TD, TH, useFlash, useTakePrefill } from './ui'
 
 const blank = { sku: '', name: '', category: '', uom: 'unit', barcode: '', description: '', supplier: '', unitCost: '0', reorderPoint: '0', reorderQty: '0', leadDays: '7', trackExpiry: false, active: true }
@@ -17,7 +19,7 @@ function ImportPanel({ kind, onClose }: { kind: 'items' | 'stock'; onClose: () =
   const head = kind === 'items' ? ['sku', 'name', 'category', 'uom', 'barcode', 'supplier', 'unit_cost', 'reorder_point', 'reorder_qty', 'lead_time_days', 'track_expiry'] : ['sku', 'location', 'qty', 'lot', 'expiry']
   const sample = kind === 'items' ? [['GLV-M', 'Nitrile gloves, medium', 'PPE', 'box', '5012345678900', 'Acme', '4.50', '20', '100', '7', 'no']] : [['GLV-M', 'A-01-01', '50', 'L2401', '2027-06-30']]
   const run = async (f: File) => {
-    setBusy(true); setOut(null); const rows = parseCsv(await f.text()); const errors: string[] = []; let okN = 0
+    setBusy(true); setOut(null); let text = ''; try { text = await tableText(f) } catch (e) { setOut({ ok: 0, errors: [(e as Error).message] }); return setBusy(false) } const rows = parseCsv(text); const errors: string[] = []; let okN = 0
     if (!rows.length) { setOut({ ok: 0, errors: ['The file is empty or has no header row.'] }); return setBusy(false) }
     if (kind === 'items') {
       const good: Record<string, unknown>[] = []
@@ -44,9 +46,9 @@ function ImportPanel({ kind, onClose }: { kind: 'items' | 'stock'; onClose: () =
   return (
     <Section title={kind === 'items' ? 'Import items from a spreadsheet' : 'Import opening stock'} sub={kind === 'items' ? 'One row per item. Existing SKUs are updated, new ones are added.' : 'One row per shelf and lot. Item SKUs must already exist. This is recorded as a receipt called OPENING STOCK.'} right={<button onClick={onClose} className="rounded-xl p-2 text-stone-400 hover:bg-stone-100"><X size={18} /></button>}>
       <p className="mono mb-3 break-all rounded-xl bg-stone-50 p-3 text-[12.5px] text-stone-600">{head.join(', ')}</p>
-      <div className="flex flex-wrap items-center gap-3"><button onClick={() => csvDownload(`${kind}-template.csv`, [head, ...sample])} className={btnGhost + ' flex items-center gap-2 !px-4 !py-2.5 !text-[14px]'}><Download size={16} />Template</button>
-        <input ref={file} type="file" accept=".csv,text/csv" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void run(f); e.target.value = '' }} />
-        <button disabled={busy} onClick={() => file.current?.click()} className={btnPrimary + ' flex items-center gap-2 !px-4 !py-2.5 !text-[14px]'}><Upload size={16} />{busy ? 'Importing…' : 'Choose CSV file'}</button>
+      <div className="flex flex-wrap items-center gap-3"><ExportButtons label="Template" name={`${kind}-template`} sheet="Template" rows={[head, ...sample]} className={'flex items-center gap-2 rounded-xl border border-stone-200 bg-white !px-4 !py-2.5 text-[14px] font-bold text-stone-700 hover:bg-stone-50'} />
+        <input ref={file} type="file" accept={SHEET_ACCEPT} hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void run(f); e.target.value = '' }} />
+        <button disabled={busy} onClick={() => file.current?.click()} className={btnPrimary + ' flex items-center gap-2 !px-4 !py-2.5 !text-[14px]'}><Upload size={16} />{busy ? 'Importing…' : 'Choose Excel or CSV file'}</button>
         {kind === 'stock' && <label className="flex items-center gap-2 text-[14px] text-stone-600"><input type="checkbox" checked={mk} onChange={(e) => setMk(e.target.checked)} className="accent-cyan-600" /> Create locations that do not exist yet</label>}</div>
       {out && <div className="mt-4 space-y-2"><Notice kind={out.errors.length ? (out.ok ? 'info' : 'error') : 'ok'}>{out.ok} row{out.ok === 1 ? '' : 's'} imported{out.errors.length ? `, ${out.errors.length} problem${out.errors.length === 1 ? '' : 's'}` : '.'}</Notice>{out.errors.length > 0 && <ul className="max-h-48 overflow-auto rounded-xl bg-rose-50 p-3 text-[13px] text-rose-900">{out.errors.slice(0, 40).map((e, i) => <li key={i}>{e}</li>)}{out.errors.length > 40 && <li>…and {out.errors.length - 40} more</li>}</ul>}</div>}
     </Section>)
@@ -163,7 +165,7 @@ export default function Items() {
         <Section>
           <div className="mb-4 flex flex-wrap gap-2"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, SKU, barcode…" className={inputCls + ' !h-11 min-w-[12rem] flex-1'} />
             {cats.length > 0 && <select value={cat} onChange={(e) => setCat(e.target.value)} className="h-11 rounded-2xl border border-stone-200 bg-white px-3 text-[14px]"><option value="">All categories</option>{cats.map((c) => <option key={c}>{c}</option>)}</select>}
-            <button onClick={() => csvDownload('items.csv', [['sku', 'name', 'category', 'uom', 'barcode', 'supplier', 'unit_cost', 'reorder_point', 'reorder_qty', 'available'], ...rows.map((i) => [i.sku, i.name, i.category, i.uom, i.barcode, i.supplier, i.unitCost, i.reorderPoint, i.reorderQty, onHand(ix, i.id)])])} className={btnGhost + ' flex items-center gap-2 !px-4 !py-2.5 !text-[14px]'}><Download size={16} />Export</button></div>
+            <ExportButtons name="items" sheet="Items" className={'flex items-center gap-2 rounded-xl border border-stone-200 bg-white !px-4 !py-2.5 text-[14px] font-bold text-stone-700 hover:bg-stone-50'} rows={[['sku', 'name', 'category', 'uom', 'barcode', 'supplier', 'unit_cost', 'reorder_point', 'reorder_qty', 'available'], ...rows.map((i) => [i.sku, i.name, i.category, i.uom, i.barcode, i.supplier, i.unitCost, i.reorderPoint, i.reorderQty, onHand(ix, i.id)])]} /></div>
           {ix.items.length === 0 ? <Empty icon={<Tags size={22} />} title="No items yet" sub="Add them one at a time, or import a spreadsheet." /> : rows.length === 0 ? <p className="py-8 text-center text-[14px] text-stone-400">Nothing matches.</p> : (
             <div className="-mx-2 overflow-x-auto"><table className="w-full text-[14px]"><thead><tr><th className={TH}>Item</th><th className={TH + ' hidden sm:table-cell'}>Category</th><th className={TH + ' text-right'}>Available</th><th className={TH + ' hidden text-right sm:table-cell'}>Reorder at</th><th className={TH + ' hidden text-right sm:table-cell'}>Cost</th><th /></tr></thead>
               <tbody>{rows.map((i) => { const a = onHand(ix, i.id); const low = i.reorderPoint > 0 && a <= i.reorderPoint; return <tr key={i.id} className={i.active ? '' : 'opacity-50'}><td className={TD}><div className="font-semibold text-stone-800">{i.name} {!i.active && <Pill>Off</Pill>}</div><div className="mono text-[12px] text-stone-400">{i.sku}{i.barcode ? ` · ${i.barcode}` : ''}</div></td><td className={TD + ' hidden text-stone-500 sm:table-cell'}>{i.category || '–'}</td><td className={TD + ' mono text-right font-semibold'}>{low ? <span className="text-amber-700">{fmtQty(a)}</span> : fmtQty(a)}</td><td className={TD + ' mono hidden text-right text-stone-500 sm:table-cell'}>{i.reorderPoint ? fmtQty(i.reorderPoint) : '–'}</td><td className={TD + ' mono hidden text-right text-stone-500 sm:table-cell'}>{i.unitCost ? fmtMoney(i.unitCost) : '–'}</td><td className={TD}><button onClick={() => open(i)} className={btnSmall + ' flex items-center gap-1.5'}><Pencil size={13} />Edit</button></td></tr> })}</tbody></table></div>)}

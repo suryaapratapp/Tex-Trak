@@ -3,6 +3,7 @@ import { Download } from 'lucide-react'
 import { Page } from '../components/ui'
 import { supabase } from '../lib/supabase'
 import { csvDownload, fmtQty, fmtWhen, KIND_LABEL, locName, useIndex, useWh, useWhOrg } from './store'
+import { ExportButtons } from '../components/FileButtons'
 import { btnGhost, Empty, inputCls, Pill, Section, TD, TH } from './ui'
 import { ukAddDays, ukStartOf } from '../lib/tz'
 
@@ -23,9 +24,9 @@ export default function Ledger() {
   }, [org, kind, text, itemIds, loc, from, to, ref])
   const load = useCallback(async (append = false, offset = 0) => { const { data, error } = await build().range(offset, offset + PAGE - 1); if (error) return setErr(error.message); setErr(''); setMore((data ?? []).length === PAGE); setRows((r) => (append && r ? [...r, ...((data ?? []) as M[])] : ((data ?? []) as M[]))) }, [build])
   useEffect(() => { const t = setTimeout(() => void load(), 250); return () => clearTimeout(t) }, [load, stock])
-  const exportAll = async () => { const { data } = await build().range(0, 4999); csvDownload('ledger.csv', [['Time', 'Type', 'SKU', 'Item', 'Qty', 'Lot', 'From', 'To', 'Reference', 'Reason', 'Notes', 'By'], ...((data ?? []) as M[]).map((m) => [new Date(m.created_at).toISOString(), KIND_LABEL[m.kind] ?? m.kind, ix.itemById.get(m.item_id)?.sku, ix.itemById.get(m.item_id)?.name, m.qty, m.lot, locName(ix, m.from_loc), locName(ix, m.to_loc), m.ref, m.reason, m.notes, m.by_name])]) }
+  const exportAll = async () => { const { data } = await build().range(0, 4999); return ([['Time', 'Type', 'SKU', 'Item', 'Qty', 'Lot', 'From', 'To', 'Reference', 'Reason', 'Notes', 'By'], ...((data ?? []) as M[]).map((m) => [new Date(m.created_at).toISOString(), KIND_LABEL[m.kind] ?? m.kind, ix.itemById.get(m.item_id)?.sku, ix.itemById.get(m.item_id)?.name, m.qty, m.lot, locName(ix, m.from_loc), locName(ix, m.to_loc), m.ref, m.reason, m.notes, m.by_name])]) as (string | number | null | undefined)[][] }
   return (
-    <Page title="Stock ledger" sub="Every movement, who did it and when. Nothing here can be edited or deleted. This is the full audit trail." right={<button onClick={() => void exportAll()} className={btnGhost + ' flex items-center gap-2 !px-4 !py-2.5 !text-[14px]'}><Download size={16} />Export CSV</button>}>
+    <Page title="Stock ledger" sub="Every movement, who did it and when. Nothing here can be edited or deleted. This is the full audit trail." right={<ExportButtons name="ledger" sheet="Ledger" rows={exportAll} className={'flex items-center gap-2 rounded-xl border border-stone-200 bg-white !px-4 !py-2.5 text-[14px] font-bold text-stone-700 hover:bg-stone-50'} />}>
       <Section>
         <div className="mb-3 grid grid-cols-2 gap-2 lg:grid-cols-6">
           <select value={kind} onChange={(e) => setKind(e.target.value)} className={inputCls + ' !h-11'}><option value="">All types</option>{Object.entries(KIND_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>

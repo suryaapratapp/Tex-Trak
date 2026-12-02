@@ -5,6 +5,7 @@ import { go, useStore } from '../store'
 import { hasFeature } from '../sim/registry'
 import { buildFocus, useInsights, type Sev } from './intel'
 import { csvDownload, fmtDate, fmtMoney, fmtQty, fmtWhen, KIND_LABEL, useWh } from './store'
+import { ExportButtons } from '../components/FileButtons'
 import { btnGhost, ExpiryChip, Meter, Pill, Section, TD, TH } from './ui'
 
 const SEV_TONE: Record<Sev, 'red' | 'amber' | 'blue' | 'slate'> = { critical: 'red', high: 'amber', medium: 'amber', info: 'blue' }
@@ -31,7 +32,7 @@ export default function Insights() {
         </Section>
 
         <Section title="Suggested reorders" sub="Worked out from how fast each item is used, how long the supplier takes, and what is on the shelf."
-          right={d.reorder.length > 0 ? <button onClick={() => csvDownload('reorder-list.csv', [['SKU', 'Item', 'Supplier', 'Available', 'Used per day', 'Days of cover', 'Lead time (days)', 'Suggested order'], ...d.reorder.map((r) => [r.sku, r.name, r.supplier, r.avail, r.vel.toFixed(2), r.cover ?? '', r.lead_time_days, r.sugg])])} className={btnGhost + ' !px-3 !py-1.5 !text-[13px]'}><Download size={14} className="mr-1 inline" />CSV</button> : undefined}>
+          right={d.reorder.length > 0 ? <ExportButtons name="reorder-list" sheet="Reorder list" className={btnGhost + ' !px-3 !py-1.5 !text-[13px] flex items-center gap-1'} rows={[['SKU', 'Item', 'Supplier', 'Available', 'Used per day', 'Days of cover', 'Lead time (days)', 'Suggested order'], ...d.reorder.map((r) => [r.sku, r.name, r.supplier, r.avail, r.vel.toFixed(2), r.cover ?? '', r.lead_time_days, r.sugg])]} /> : undefined}>
           {d.reorder.length === 0 ? <None>Everything is above its reorder level and has enough cover.</None> : (
             <div className="-mx-2 overflow-x-auto"><table className="w-full text-[14px]"><thead><tr><th className={TH}>Item</th><th className={TH + ' text-right'}>Have</th><th className={TH + ' text-right'}>Cover</th><th className={TH + ' text-right'}>Order</th></tr></thead>
               <tbody>{d.reorder.map((r) => <tr key={r.id}><td className={TD}><div className="font-semibold text-stone-800">{r.name}</div><div className="mono text-[12px] text-stone-400">{r.sku}{r.supplier ? ` · ${r.supplier}` : ''}</div></td><td className={TD + ' mono text-right'}>{fmtQty(r.avail)}</td><td className={TD + ' text-right'}>{r.cover == null ? <span className="text-stone-300">no recent use</span> : <Pill tone={r.cover < r.lead_time_days ? 'red' : 'amber'}>{r.cover} days</Pill>}</td><td className={TD + ' mono text-right font-bold text-cyan-700'}>{fmtQty(r.sugg)}</td></tr>)}</tbody></table></div>)}
